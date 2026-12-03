@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold Weld Schematic</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1f23; --muted:#5f646d; --line:#c9cbd1; --rule:#e3e4e8;
+  --core:#1f5fa8; --core-bg:#e8f0fa; --in:#7a4fb5; --in-bg:#f1ebf9; --state:#2f7d4f; --state-bg:#e7f4ec;
+  --exec:#b25d14; --exec-bg:#fbefe3; --danger:#b3261e; --danger-bg:#fbe9e7; --code:#f0efe9;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#131518; --panel:#1b1e23; --ink:#e6e7ea; --muted:#9aa0aa; --line:#3a3f48; --rule:#2a2e35;
+  --core:#7fb2ee; --core-bg:#1a2a3e; --in:#c3a3ef; --in-bg:#2a2238; --state:#7fcf9c; --state-bg:#1a3024;
+  --exec:#f0a865; --exec-bg:#3a2816; --danger:#f2867c; --danger-bg:#3d1f1c; --code:#23262c;
+}}
+:root[data-theme="dark"]{
+  --bg:#131518; --panel:#1b1e23; --ink:#e6e7ea; --muted:#9aa0aa; --line:#3a3f48; --rule:#2a2e35;
+  --core:#7fb2ee; --core-bg:#1a2a3e; --in:#c3a3ef; --in-bg:#2a2238; --state:#7fcf9c; --state-bg:#1a3024;
+  --exec:#f0a865; --exec-bg:#3a2816; --danger:#f2867c; --danger-bg:#3d1f1c; --code:#23262c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:19px;margin:40px 0 6px}
+p.lede{color:var(--muted);margin:0 0 20px;max-width:760px}
+p.note{color:var(--muted);margin:4px 0 14px;max-width:820px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.diagram{overflow-x:auto}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink)}
+svg .t{font-size:14px;font-weight:600}
+svg .s{font-size:11.5px;fill:var(--muted)}
+svg .m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted)}
+svg .lbl{font-size:11px;fill:var(--muted)}
+svg .core{fill:var(--core-bg);stroke:var(--core)} svg .in{fill:var(--in-bg);stroke:var(--in)}
+svg .st{fill:var(--state-bg);stroke:var(--state)} svg .ex{fill:var(--exec-bg);stroke:var(--exec)}
+svg .ext{fill:var(--panel);stroke:var(--line);stroke-dasharray:5 4}
+svg .arrow{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#ah)}
+svg .arrow.hot{stroke:var(--core)}
+svg .trust{stroke:var(--danger);stroke-width:1.2;fill:none;stroke-dasharray:6 5}
+svg .trusttext{font-size:11px;fill:var(--danger);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+.lg-in::before{background:var(--in-bg);border-color:var(--in)!important}
+.lg-core::before{background:var(--core-bg);border-color:var(--core)!important}
+.lg-ex::before{background:var(--exec-bg);border-color:var(--exec)!important}
+.lg-st::before{background:var(--state-bg);border-color:var(--state)!important}
+.lg-tr::before{background:transparent;border-color:var(--danger)!important;border-style:dashed!important}
+ol.flow{list-style:none;counter-reset:s;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:8px 0 0}
+ol.flow li{counter-increment:s;position:relative;background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--core);border-radius:8px;padding:8px 10px 8px 34px;flex:1 1 220px;max-width:100%}
+ol.flow li::before{content:counter(s);position:absolute;left:10px;top:8px;font-weight:700;color:var(--core);font-size:13px}
+ol.flow li b{display:block;font-size:14px}
+ol.flow li span{color:var(--muted);font-size:13px}
+ol.flow.deny li.d{border-left-color:var(--danger)} ol.flow.deny li.d::before{color:var(--danger)}
+ol.flow.unatt li{border-left-color:var(--in)} ol.flow.unatt li::before{color:var(--in)}
+ol.flow.imp li{border-left-color:var(--state)} ol.flow.imp li::before{color:var(--state)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+pre.tree{margin:0;white-space:pre;overflow-x:auto;line-height:1.5}
+pre.tree .c{color:var(--muted)}
+h3{font-size:15px;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+td code{white-space:nowrap}
+.tablewrap{overflow-x:auto}
+ul.trust{margin:6px 0 0;padding-left:18px} ul.trust li{margin:4px 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-right:6px}
+.tag.u{background:var(--danger-bg);color:var(--danger)} .tag.t{background:var(--state-bg);color:var(--state)}
+footer{margin-top:40px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Cold Weld 0.21.4: project schematic</h1>
+<p class="lede">A model-agnostic defensive-security agent harness. It is written in standard-library Python and runs against any OpenAI-compatible model server. One loop, <code>agent.run_task</code>, does all the work. Every route into it (an operator at the terminal, an alert in the inbox, a benchmark or an improvement round) passes each tool call through the same gate chain in <code>tools.Registry</code>.</p>
+
+<h2>Architecture</h2>
+<p class="note">Inputs come in on the left and the core is in the middle. Things that actually execute are at the bottom; everything Cold Weld writes is on the right. The red dashed line marks where untrusted text enters.</p>
+<div class="panel diagram">
+<svg viewBox="0 0 1000 640" role="img" aria-label="Cold Weld architecture diagram">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+    </marker>
+  </defs>
+
+  <!-- inputs -->
+  <text x="20" y="24" class="lbl" style="font-weight:600;letter-spacing:.06em">INPUTS</text>
+  <rect x="20" y="36" width="210" height="80" rx="8" class="in"/>
+  <text x="34" y="60" class="t">Operator CLI</text>
+  <text x="34" y="78" class="m">run · improve · bench</text>
+  <text x="34" y="94" class="m">queue · storage · plugin</text>
+  <text x="34" y="108" class="s">temperament, scope, case, reason</text>
+
+  <rect x="20" y="132" width="210" height="80" rx="8" class="in"/>
+  <text x="34" y="156" class="t">Alert sources</text>
+  <text x="34" y="174" class="s">Wazuh, Splunk, cron write JSON</text>
+  <text x="34" y="190" class="m">→ state/inbox/*.json</text>
+  <text x="34" y="205" class="s">matched by unattended.toml rules</text>
+
+  <rect x="20" y="228" width="210" height="72" rx="8" class="in"/>
+  <text x="34" y="252" class="t">Watched logs</text>
+  <text x="34" y="270" class="m">operator/watch.toml</text>
+  <text x="34" y="286" class="s">canary ids appearing = a hit</text>
+
+  <rect x="20" y="316" width="210" height="72" rx="8" class="in"/>
+  <text x="34" y="340" class="t">Packet captures</text>
+  <text x="34" y="358" class="m">operator/captures/*.pcap</text>
+  <text x="34" y="374" class="s">signed vs. foreign pings</text>
+
+  <!-- core: unattended -->
+  <text x="290" y="24" class="lbl" style="font-weight:600;letter-spacing:.06em">CORE</text>
+  <rect x="290" y="36" width="400" height="96" rx="8" class="core"/>
+  <text x="306" y="60" class="t">unattended.watch_once</text>
+  <text x="306" y="78" class="s">lock · recover · canary hits → inbox · STOP · undo expired</text>
+  <text x="306" y="94" class="s">pause · rate limit · claim · route · dedupe · run · park</text>
+  <text x="306" y="112" class="m">RuleApprover: auto in bounds, else state/queue/</text>
+  
+  <!-- core: agent -->
+  <rect x="290" y="160" width="400" height="140" rx="8" class="core"/>
+  <text x="306" y="184" class="t">agent.run_task: the one loop</text>
+  <text x="306" y="204" class="s">system prompt: harness/*.md + playbook index + stance</text>
+  <text x="306" y="221" class="s">fit() budget, trimmed to 70% · repeat guard · ≤4 calls per turn</text>
+  <text x="306" y="238" class="s">open decision flow + 3 failed calls → Fallback playbook</text>
+  <text x="306" y="255" class="s">checks(): invented indicators, missing sections, docs-only</text>
+  <text x="306" y="272" class="m">save_run → state/runs/*.md</text>
+  <text x="306" y="289" class="m">model.py: native · fenced JSON · GLM markup</text>
+
+  <!-- core: registry -->
+  <rect x="290" y="328" width="400" height="140" rx="8" class="core"/>
+  <text x="306" y="352" class="t">tools.Registry: the gate chain</text>
+  <text x="306" y="372" class="s">temperament → storage ceiling → argument validation → scope</text>
+  <text x="306" y="389" class="s">→ approval (ask / auto; unattended forces ask) → dry run</text>
+  <text x="306" y="406" class="s">→ beacon (signed ICMP) → exec → canary registered → audited</text>
+  <text x="306" y="426" class="m">allowed_programs · run_command (no shell)</text>
+  <text x="306" y="443" class="m">temperament.py · scope.py · beacon.py · storage.py</text>
+  <text x="306" y="460" class="s">run() never raises: a failure is information for the model</text>
+
+  <!-- model server -->
+  <rect x="760" y="160" width="220" height="96" rx="8" class="ext"/>
+  <text x="776" y="184" class="t">Model server</text>
+  <text x="776" y="202" class="s">OpenAI-compatible API</text>
+  <text x="776" y="219" class="s">llama.cpp · vLLM · Ollama</text>
+  <text x="776" y="236" class="s">GLM · DeepSeek · Qwen · any</text>
+
+  <!-- state -->
+  <text x="760" y="296" class="lbl" style="font-weight:600;letter-spacing:.06em">STATE (WRITTEN BY COLD WELD)</text>
+  <rect x="760" y="306" width="220" height="246" rx="8" class="st"/>
+  <text x="776" y="330" class="t">state/</text>
+  <text x="776" y="350" class="m">audit.jsonl (chained)</text>
+  <text x="776" y="366" class="m">audit-NNNN.jsonl.gz</text>
+  <text x="776" y="382" class="m">runs/  history/NNNN/</text>
+  <text x="776" y="398" class="m">inbox/ → done/ | failed/</text>
+  <text x="776" y="414" class="m">queue/ (awaits a human)</text>
+  <text x="776" y="430" class="m">unattended/ledger.json</text>
+  <text x="776" y="446" class="m">canaries.jsonl</text>
+  <text x="776" y="462" class="m">canary-hits.jsonl</text>
+  <text x="776" y="478" class="m">STOP (kill switch)</text>
+    <text x="776" y="504" class="s">storage.py: 20 GB ceiling by</text>
+  <text x="776" y="520" class="s">default; cleans only disposable</text>
+  <text x="776" y="536" class="s">data, never evidence or config</text>
+
+  <!-- executed -->
+  <text x="20" y="510" class="lbl" style="font-weight:600;letter-spacing:.06em">WHAT EXECUTES</text>
+  <rect x="20" y="520" width="168" height="100" rx="8" class="ex"/>
+  <text x="34" y="544" class="t">Built-ins</text>
+  <text x="34" y="562" class="m">find_docs · read_doc</text>
+  <text x="34" y="578" class="m">canary_hits</text>
+  <text x="34" y="594" class="m">beacon_scan</text>
+  <text x="34" y="610" class="s">read-only, in-process</text>
+
+  <rect x="200" y="520" width="168" height="100" rx="8" class="ex"/>
+  <text x="214" y="544" class="t">Operator tools</text>
+  <text x="214" y="562" class="m">operator/tools.toml</text>
+  <text x="214" y="578" class="s">egress · tempo · decoys</text>
+  <text x="214" y="594" class="s">allowed_programs only</text>
+  <text x="214" y="610" class="s">risk: read · change · probe</text>
+
+  <rect x="380" y="520" width="168" height="100" rx="8" class="ex"/>
+  <text x="394" y="544" class="t">Lebel</text>
+  <text x="394" y="562" class="m">scripts/lebel.py</text>
+  <text x="394" y="578" class="s">≤4 inert http/tcp/ssh decoys</text>
+  <text x="394" y="594" class="s">from operator profiles;</text>
+  <text x="394" y="610" class="s">autoscuttle, lint, report</text>
+
+  <rect x="560" y="520" width="168" height="100" rx="8" class="ex"/>
+  <text x="574" y="544" class="t">Plugins / MCP</text>
+  <text x="574" y="562" class="m">github.com only</text>
+  <text x="574" y="578" class="s">pinned commit + hash lock;</text>
+  <text x="574" y="594" class="s">tool definitions reviewed</text>
+  <text x="574" y="610" class="s">and pinned before use</text>
+
+  <!-- arrows: inputs to core -->
+  <path class="arrow" d="M230,76 C260,76 260,230 288,230"/>
+  <path class="arrow" d="M230,172 L288,100"/>
+  <path class="arrow" d="M230,262 C262,262 262,120 288,116"/>
+  <text x="236" y="236" class="lbl">hits</text>
+  <path class="arrow" d="M230,352 C262,352 262,380 288,380"/>
+  <!-- unattended to agent -->
+  <path class="arrow hot" d="M490,132 L490,158"/>
+  <text x="498" y="150" class="lbl">task + RuleApprover</text>
+  <!-- agent to registry -->
+  <path class="arrow hot" d="M470,300 L470,326"/>
+  <path class="arrow hot" d="M530,326 L530,300"/>
+  <text x="380" y="318" class="lbl">tool call</text>
+  <text x="538" y="318" class="lbl">observation</text>
+  <!-- agent <-> model -->
+  <path class="arrow" d="M690,196 L758,196"/>
+  <path class="arrow" d="M758,226 L690,226"/>
+  <text x="700" y="190" class="lbl">messages</text>
+  <text x="700" y="242" class="lbl">reply</text>
+  <!-- registry to executed -->
+  <path class="arrow" d="M330,468 L130,518"/>
+  <path class="arrow" d="M380,468 L300,518"/>
+  <path class="arrow" d="M480,468 L470,518"/>
+  <path class="arrow" d="M600,468 L640,518"/>
+  <!-- core to state -->
+  <path class="arrow" d="M690,270 C725,270 725,360 758,360"/>
+  <path class="arrow" d="M690,420 L758,420"/>
+  <path class="arrow" d="M690,84 C740,84 740,410 758,414"/>
+  <text x="702" y="412" class="lbl">audit</text>
+
+  <!-- trust boundary: model replies, alert text, logs and tool output are untrusted -->
+  <path class="trust" d="M748,150 L748,268"/>
+  <text x="742" y="146" class="trusttext" text-anchor="end">untrusted: model output</text>
+  <path class="trust" d="M246,124 L246,396"/>
+  <text x="20" y="410" class="trusttext">untrusted: alert text, logs, captures</text>
+  <path class="trust" d="M20,628 L728,628"/>
+  <text x="740" y="632" class="trusttext">untrusted: tool output</text>
+</svg>
+<div class="legend">
+  <span class="lg-in">input</span><span class="lg-core">core loop</span><span class="lg-ex">executes</span>
+  <span class="lg-st">state on disk</span><span class="lg-tr">trust boundary</span>
+</div>
+</div>
+
+<h2>One tool call: the gate chain</h2>
+<p class="note">Every call takes this path in <code>Registry._dispatch</code>, whatever started the run. A red step can stop the call. The model always gets an observation back, even when the call is denied, queued or failed.</p>
+<ol class="flow deny">
+  <li class="d"><b>Known tool</b><span>built-in, <code>tools.toml</code>, or a pinned plugin; else "unknown tool" plus the list</span></li>
+  <li class="d"><b>Temperament</b><span>low = read only · medium = change on approval · high = change and probe, with a reason and a scope</span></li>
+  <li class="d"><b>Storage ceiling</b><span>tools marked <code>grows_storage</code> are refused while over the ceiling</span></li>
+  <li class="d"><b>Argument validation</b><span>type, pattern, bounds, integer coercion; values go into argv, never into a shell</span></li>
+  <li class="d"><b>Scope</b><span>targets must fall inside <code>scope.toml</code> (code-enforced, prompt-stated, or both)</span></li>
+  <li class="d"><b>Approval</b><span>attended: ask a human. Unattended: <code>force_ask</code>, so only a rule's <code>auto</code> bounds approve; anything else is queued</span></li>
+  <li><b>Dry run</b><span>improve rounds check change and probe calls but never execute them</span></li>
+  <li class="d"><b>Beacon</b><span>probes send a signed ICMP marker to each target first; if the scope requires the beacon and it fails, the call is denied</span></li>
+  <li><b>Execute</b><span><code>run_command</code> with a timeout, output limit and environment allowlist; or an MCP call</span></li>
+  <li><b>Canary registered</b><span><code>issues_canary</code> tools record the id they planted, so a hit traces back</span></li>
+  <li><b>Audited</b><span>one hash-chained line per call: tool, risk, arguments, decision, approval</span></li>
+</ol>
+
+<h2>Unattended pass: <code>cold-weld watch</code></h2>
+<p class="note">One pass runs under a lock. A crash never loses an alert, and no alert is handled twice. If an alert can't be handled, it goes to <code>failed/</code> with its reason next to it, and the next alert runs.</p>
+<ol class="flow unatt">
+  <li><b>Lock</b><span>a second watcher does nothing</span></li>
+  <li><b>Recover</b><span>alerts stuck in <code>processing/</code> from a crash return to the inbox</span></li>
+  <li><b>Canary hits → alerts</b><span>new hits from every scanner (this one, a run's <code>canary_hits</code>, the CLI) become exactly one alert each</span></li>
+  <li><b>Kill switch</b><span><code>state/STOP</code> present: nothing starts, expiries held</span></li>
+  <li><b>Expire</b><span>autonomous changes past <code>after_hours</code> are undone (decoy deploy → stop)</span></li>
+  <li><b>Guards</b><span>pause after model failures · runs per hour · dedupe window</span></li>
+  <li><b>Claim + route</b><span>rename into <code>processing/</code>; the first matching rule sets task, temperament, playbook and scope</span></li>
+  <li><b>Run</b><span>the alert is quoted as data, not instructions; RuleApprover auto-approves within bounds and budgets, and queues the rest</span></li>
+  <li><b>Record</b><span><code>done/ID.result.json</code>, ledger, audit heartbeat, optional sink command</span></li>
+  <li><b>Human</b><span><code>queue approve</code> re-checks STOP, expiry and config hashes, then runs it through every gate again</span></li>
+</ol>
+
+<h2>Self-improvement: <code>cold-weld improve</code></h2>
+<p class="note">Based on harness2's Propose–Probe–Compose. The improver may edit three of the four harness files and nothing else: tools, permissions, scope and approval sit outside what it can touch.</p>
+<ol class="flow imp">
+  <li><b>Run</b><span>the task with the current harness</span></li>
+  <li><b>Propose</b><span>one edit of at most 300 characters to <code>system.md</code>, <code>memory.md</code> or <code>tool_guidance.md</code></span></li>
+  <li><b>Probe</b><span>re-run with the edit, dry run only; N trials per side, scores averaged</span></li>
+  <li><b>Decide</b><span>deterministic checks, no model judge; must be strictly better and no worse on replayed earlier tasks</span></li>
+  <li><b>Stage</b><span>the operator runs <code>adopt ROUND</code>; it re-checks the harness is the one tested</span></li>
+  <li><b>Record</b><span><code>state/history/NNNN/</code>; <code>rollback ROUND</code> undoes it</span></li>
+</ol>
+
+<h2>Folders</h2>
+<div class="cols">
+<div class="panel"><h3>operator/: written by people</h3>
+<pre class="tree">operator/
+├── tools.toml        <span class="c"># tools, risks, allowed_programs</span>
+├── temperament.toml  <span class="c"># low / medium / high + custom</span>
+├── scope.toml        <span class="c"># engagement targets, beacon</span>
+├── unattended.toml   <span class="c"># rules, auto bounds, budgets</span>
+├── watch.toml        <span class="c"># logs scanned for canaries</span>
+├── egress.toml  tempo.toml  <span class="c"># optional</span>
+├── storage.toml      <span class="c"># ceiling and retention</span>
+├── plugins.toml      <span class="c"># GitHub plugins + .lock</span>
+├── playbooks/        <span class="c"># 7 IR playbooks</span>
+├── decision-flows/   <span class="c"># 15 malware-family flows</span>
+├── reasoning/        <span class="c"># compact reasoning notes</span>
+├── docs/  cases/     <span class="c"># product docs, case facts</span>
+├── lebel/         <span class="c"># decoy profiles + hive.toml</span>
+├── scripts/          <span class="c"># lebel.py + lib/, egress.py, tempo.py, make_decoy.py</span>
+├── vendor/           <span class="c"># optional: a vendored lebel package</span>
+├── benchmarks/       <span class="c"># 16 graded scenarios</span>
+└── sample_logs/      <span class="c"># bench evidence</span></pre></div>
+<div class="panel"><h3>harness/: the editable prompt</h3>
+<pre class="tree">harness/
+├── system.md         <span class="c"># role, verdicts, report shape</span>
+├── memory.md         <span class="c"># short rules per task kind</span>
+├── tool_guidance.md  <span class="c"># how to call the tools</span>
+└── guardrails.md     <span class="c"># operator only, never edited</span></pre>
+<h3 style="margin-top:16px">state/: written by Cold Weld</h3>
+<pre class="tree">state/
+├── audit.jsonl  (+ rotated .gz)
+├── runs/   history/
+├── inbox/{processing,done,failed}/
+├── queue/   unattended/ledger.json
+├── canaries.jsonl  canary-hits.jsonl
+└── STOP   <span class="c"># touch to halt autonomy</span></pre></div>
+</div>
+
+<h2>Trust boundaries</h2>
+<div class="panel">
+<ul class="trust">
+  <li><span class="tag u">untrusted</span>Model replies. Tool calls are parsed, validated and gated, and model text can never change a permission.</li>
+  <li><span class="tag u">untrusted</span>Alert text, logs and tool output. Alert values reach the task as single-line values capped at 120 characters, and the alert itself is attached as quoted data.</li>
+  <li><span class="tag u">untrusted</span>Plugins. GitHub only, fetched at a pinned commit and hash-locked; MCP tool definitions are reviewed and pinned before the model sees them.</li>
+  <li><span class="tag t">trusted</span>The operator folder and <code>guardrails.md</code>. The improver cannot edit either, and nothing the model does can widen its own access.</li>
+  <li><span class="tag t">trusted</span>The audit chain. Every line hashes the one before it, across rotations; <code>cold-weld audit verify</code> checks it.</li>
+</ul>
+</div>
+
+<h2>Modules</h2>
+<div class="panel tablewrap">
+<table>
+<thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Uses</th></tr></thead>
+<tbody>
+<tr><td><code>cli.py</code></td><td class="n">503</td><td>Commands, global <code>--storage-cap</code>, exit codes (1 = findings, 2 = config, 3 = runtime)</td><td>everything</td></tr>
+<tr><td><code>agent.py</code></td><td class="n">287</td><td>The tool loop, context fit, stall interrupt, post-run checks, run records</td><td>model, tools, harness</td></tr>
+<tr><td><code>model.py</code></td><td class="n">267</td><td>OpenAI-compatible adapter: native, text and GLM call formats; reasoning fields; retries</td><td>stdlib</td></tr>
+<tr><td><code>tools.py</code></td><td class="n">648</td><td>Tool registry and gate chain, built-ins, decision-flow checks, argv execution</td><td>temperament, scope, beacon, canary, sensor, mcp</td></tr>
+<tr><td><code>temperament.py</code></td><td class="n">86</td><td>Risk classes and approval modes per temperament</td><td>util</td></tr>
+<tr><td><code>scope.py</code></td><td class="n">175</td><td>Engagement targets (CIDR, hosts, wildcard domains), enforcement mode</td><td>util</td></tr>
+<tr><td><code>beacon.py</code></td><td class="n">157</td><td>Signed ICMP marker: build, send, classify</td><td>stdlib</td></tr>
+<tr><td><code>sensor.py</code></td><td class="n">195</td><td>pcap and live capture reader; who else is pinging</td><td>beacon</td></tr>
+<tr><td><code>canary.py</code></td><td class="n">186</td><td>Canary registry, incremental log watcher, hit routing</td><td>util</td></tr>
+<tr><td><code>unattended.py</code></td><td class="n">553</td><td>Inbox, routing rules, RuleApprover, budgets, expiry, queue</td><td>agent, tools, canary, storage</td></tr>
+<tr><td><code>storage.py</code></td><td class="n">313</td><td>Ceiling, measurement, chain-preserving rotation, retention cleanup</td><td>util</td></tr>
+<tr><td><code>improve.py</code></td><td class="n">299</td><td>Propose–probe–decide–stage improvement rounds, adopt, rollback</td><td>agent, harness</td></tr>
+<tr><td><code>bench.py</code></td><td class="n">145</td><td>Graded scenarios: verdict plus evidence actually seen in tool output</td><td>agent</td></tr>
+<tr><td><code>doctor.py</code></td><td class="n">123</td><td>Probes the model server: call mode, context, injection resistance</td><td>model, agent</td></tr>
+<tr><td><code>harness.py</code></td><td class="n">125</td><td>The four prompt files, edit surface, diffs</td><td>stdlib</td></tr>
+<tr><td><code>plugins.py</code> · <code>github.py</code> · <code>mcp.py</code></td><td class="n">945</td><td>GitHub-only plugin fetch, lock and pin; MCP stdio client with bounded queue</td><td>tools</td></tr>
+<tr><td><code>operator/scripts/lib/lebel/</code></td><td class="n">1817</td><td>Lebel decoys: http, tcp and ssh kinds, one supervisor, autoscuttle, lint, report, telemetry with a hard cap</td><td>stdlib (runs as a tool, not imported)</td></tr>
+<tr><td><code>util.py</code></td><td class="n">131</td><td>Hash-chained audit log, private folders, safe printing</td><td>stdlib</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>Cold Weld 0.21.4 · standard-library Python 3.11+ · 403 tests · generated with the release.</footer>
+</main>
+</body>
+</html>

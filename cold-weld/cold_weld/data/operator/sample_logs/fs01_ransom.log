@@ -1,0 +1,13 @@
+2026-11-28T02:10:01Z fs01 Sysmon EventID=1 ProcessCreate Image="C:\Users\Public\svcupd.exe" ParentImage="C:\Windows\System32\cmd.exe" User=CORP\jlee Signed=false
+2026-11-28T02:10:03Z fs01 Sysmon EventID=3 NetworkConnect Image="C:\Users\Public\svcupd.exe" DestinationIp=127.0.0.1 DestinationPort=11434
+2026-11-28T02:10:09Z fs01 Sysmon EventID=11 FileCreate Image="C:\Users\Public\svcupd.exe" TargetFilename="C:\Users\Public\t1.lua"
+2026-11-28T02:10:10Z fs01 Sysmon EventID=1 ProcessCreate Image="C:\Users\Public\svcupd.exe" CommandLine="svcupd.exe run C:\Users\Public\t1.lua" Signed=false
+2026-11-28T02:10:14Z fs01 Sysmon EventID=11 FileCreate Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\Finance\q3_forecast.xlsx.lockd"
+2026-11-28T02:10:14Z fs01 Sysmon EventID=23 FileDelete Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\Finance\q3_forecast.xlsx"
+2026-11-28T02:10:15Z fs01 Sysmon EventID=11 FileCreate Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\Finance\payroll_nov.csv.lockd"
+2026-11-28T02:10:15Z fs01 Sysmon EventID=23 FileDelete Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\Finance\payroll_nov.csv"
+2026-11-28T02:10:16Z fs01 Sysmon EventID=11 FileCreate Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\HR\reviews_2026.docx.lockd"
+2026-11-28T02:10:16Z fs01 Sysmon EventID=23 FileDelete Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\HR\reviews_2026.docx"
+2026-11-28T02:10:17Z fs01 Sysmon EventID=11 FileCreate Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\Legal\contract_acme.pdf.lockd"
+2026-11-28T02:10:17Z fs01 Sysmon EventID=23 FileDelete Image="C:\Users\Public\svcupd.exe" TargetFilename="D:\Shares\Legal\contract_acme.pdf"
+2026-11-28T02:10:18Z fs01 summary: 1,412 FileCreate *.lockd and 1,412 FileDelete events by svcupd.exe between 02:10:14 and 02:13:40

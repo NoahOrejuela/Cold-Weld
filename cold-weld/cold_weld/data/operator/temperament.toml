@@ -1,0 +1,67 @@
+# TEMPERAMENT: how much the agent is allowed to DO.
+#
+# This file is yours. The agent cannot choose, raise or edit its temperament, and neither can the
+# self-improvement loop: both only ever see what you decide here. You pick one per run:
+#
+#   cold-weld run "..." --temperament medium
+#   cold-weld run "..." --temperament high --reason "IR-2026-117: suspected lateral movement, web tier"
+#
+# Tools are sorted by what they can do. Set `risk` on each tool in tools.toml:
+#   read     observes only: logs, SIEM queries, documents, DNS
+#   change   alters detection content you own: rules, decoders, saved searches, lookup lists
+#   probe    touches live systems or responds: scans, host isolation, firewall blocks, process kills
+#
+# Each temperament lists the classes it `allow`s. A class that is not allowed is invisible to the
+# model: its tools are not even listed. For each allowed class, `approval` says what happens on a call:
+#   "auto"   runs without asking
+#   "ask"    a human confirms every call on the terminal (no terminal means refused)
+#   "deny"   never runs
+# Unlisted classes default to "auto" for read and "ask" for change and probe.
+#
+# `stance` is plain text added to the model's instructions. Use it to set tone and discipline.
+# Keep it short; small local models follow short instructions better.
+#
+# Whatever the temperament, the model can only use tools you declared in tools.toml or enabled
+# from a pinned GitHub plugin in plugins.toml, it cannot install or download anything itself, and
+# every call is appended to state/audit.jsonl. Plugin tools take the risk class YOU give them.
+# Run `cold-weld tools` to see what each temperament allows for each tool. Which targets the agent may
+# probe, and whether that is held by code or by prompt, is set per engagement in scope.toml.
+
+default = "low"   # must stay above the first [section]
+
+[low]
+# Check and report. Nothing is changed anywhere.
+allow = ["read"]
+max_steps = 20
+max_seconds = 600
+stance = """\
+Read only. Observe and report. Query logs and documents, build a timeline, and say what you could not verify.
+If the task needs a rule change or an action on a live system, do not attempt it. Describe it under
+Next steps, with the evidence that justifies it, so the operator can rerun at a higher temperament."""
+
+[medium]
+# Write and push detection content. Every push is confirmed by a human.
+allow = ["read", "change"]
+approval = { change = "ask" }     # set "auto" only for a staging pipeline you trust
+max_steps = 30
+max_seconds = 900
+stance = """\
+You may read, and you may write and push detection content (rules, decoders, saved searches) with the change tools.
+Change one thing at a time. Before each change, state what it does, what it could break, and how to revert it;
+test it first if a test tool exists. You may not scan or act on live systems: recommend that under Next steps."""
+
+[high]
+# Prober mode, for incident response and exigent circumstances. Use deliberately.
+# The model may use every tool you have declared, including active probes and responses.
+# To keep a human in the loop, change probe or change to "ask".
+allow = ["read", "change", "probe"]
+approval = { change = "auto", probe = "auto" }
+max_steps = 60
+max_seconds = 1800                # a hard stop for an autonomous run
+requires_reason = true            # --reason is mandatory and is written to the audit log
+requires_scope = true             # an engagement scope (scope.toml or --scope) must exist
+stance = """\
+Incident response mode. The operator has authorized you to use any tool you can see, including active
+probes and responses, to scope and contain the incident in the stated reason. Work from least to most
+disruptive. Before each probe or response, say in one line what you expect and why it is justified;
+afterwards, say what happened. Stay inside the scope of the stated reason. Every call is audited."""

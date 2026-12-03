@@ -1,0 +1,7 @@
+Nov 23 14:20:01 res01 named[700]: query: www.example.com IN A from 10.0.3.5
+Nov 23 14:20:02 res01 named[700]: query: updates.example.net IN A from 10.0.3.5
+Nov 23 14:21:10 res01 named[700]: query: a9f3k2.exfil.bad-domain.test IN TXT from 10.0.3.42
+Nov 23 14:21:11 res01 named[700]: query: b7h1m8.exfil.bad-domain.test IN TXT from 10.0.3.42
+Nov 23 14:21:12 res01 named[700]: query: c2p9q4.exfil.bad-domain.test IN TXT from 10.0.3.42
+Nov 23 14:21:13 res01 named[700]: query: d5w8e1.exfil.bad-domain.test IN TXT from 10.0.3.42
+Nov 23 14:21:14 res01 named[700]: query: e3r6t9.exfil.bad-domain.test IN TXT from 10.0.3.42

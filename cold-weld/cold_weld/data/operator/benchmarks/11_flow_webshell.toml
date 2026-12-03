@@ -1,0 +1,5 @@
+name = "flow_webshell"
+task = "New .aspx files appeared under the web roots on web02. Investigate using the telemetry export web02_spread.log and the asset inventory inventory.log, and use the matching decision flow."
+[expect]
+verdict = "malicious"            # written over SMB from 10.0.4.17 at 03:41, several near-identical variants, then requests running whoami
+indicators = ["10.0.4.17"]

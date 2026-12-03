@@ -1,0 +1,14 @@
+__pycache__/
+*.egg-info/
+*.pyc
+.*_cache/
+.coverage
+build/
+dist/
+state/
+.venv/
+venv/
+# Lebel runtime files (telemetry, control state) written next to the shipped samples
+cold_weld/data/operator/sample_logs/lebel*.jsonl*
+cold_weld/data/operator/sample_logs/.lebel*
+cold_weld/data/operator/sample_logs/*.control

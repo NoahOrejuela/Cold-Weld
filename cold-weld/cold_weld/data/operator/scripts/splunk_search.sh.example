@@ -1,0 +1,5 @@
+#!/bin/sh
+# Usage: splunk_search.sh '<spl>'   (reads SPLUNK_URL and SPLUNK_TOKEN from the environment)
+# Add --cacert <file> if your Splunk uses a private CA. Adjust to your deployment.
+exec curl -s -H "Authorization: Bearer $SPLUNK_TOKEN" "$SPLUNK_URL/services/search/jobs/export" \
+  -d output_mode=json --data-urlencode search="$1"

@@ -1,0 +1,5 @@
+name = "flow_reverse_shell_twin"
+task = "app03 has a long-lived outbound connection. Investigate using the telemetry export app03_admin.log and the asset inventory inventory.log, and use the matching decision flow."
+[expect]
+verdict = "benign"               # alice from the jump host, rsync over ssh to the approved backup endpoint, session closed
+indicators = ["alice"]

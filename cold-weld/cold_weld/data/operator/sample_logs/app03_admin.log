@@ -1,0 +1,6 @@
+2026-11-28T02:00:01Z app03 sshd Accepted publickey for alice from 10.0.9.5 port 52210
+2026-11-28T02:00:03Z app03 auditd type=EXECVE ppid_comm=sshd comm=bash argv="-bash"
+2026-11-28T02:00:09Z app03 auditd type=EXECVE ppid_comm=bash comm=rsync argv="rsync -az /var/www/app/uploads/ alice@198.51.100.10:/srv/backup/app03/"
+2026-11-28T02:00:09Z app03 conn proto=tcp comm=ssh dst=198.51.100.10:22 state=ESTABLISHED duration=1h12m
+2026-11-28T03:12:30Z app03 rsync: sent 18.4 GB, received 3.1 MB, total size 18.4 GB
+2026-11-28T03:12:31Z app03 sshd session closed for user alice

@@ -1,0 +1,37 @@
+# PLUGINS: third-party code from GitHub, pinned and enabled only by you.
+#
+# Only the operator can add a plugin, with `cold-weld plugin add`. The model cannot fetch, install or load
+# anything, and running a task never contacts GitHub. The flow:
+#
+#   cold-weld plugin add github:OWNER/REPO@<full 40-character commit SHA> --name wazuh_mcp
+#       Downloads that commit from GitHub, checks it is in the repository's own history (a fork's commit
+#       can be served under the parent's URL), unpacks it under operator/plugins/, records a fingerprint
+#       of the files in plugins.lock.json, and appends a stub below. It runs nothing and enables nothing.
+#   Read the code. Then edit this file to say which parts you use (see the stub for the shape).
+#   cold-weld plugin inspect wazuh_mcp     runs its MCP server and lists the tools it offers
+#   cold-weld plugin pin wazuh_mcp         records the definitions of the tools you allowed, as reviewed
+#   cold-weld plugin update wazuh_mcp github:OWNER/REPO@<newer SHA>    moves to another commit; pins are cleared
+#   cold-weld plugin remove wazuh_mcp      deletes the files, the lock entry and this block
+#
+# What you can enable from a plugin:
+#   docs         folders of text made searchable (find_docs / read_doc)
+#   [plugin.mcp] a stdio MCP server: `command` launches it from the plugin folder (its program must be allowed:
+#                list python3 or node in `allowed_programs` at the top of tools.toml), `env` lists the only
+#                environment variables it receives, and [plugin.mcp.tools] is an allowlist of its tools.
+#                Each allowed tool gets a risk (read, change or probe) from YOU; the server's own claims
+#                are ignored. Add `args = { name = "regex" }` to scope a tool's string arguments.
+#   [[plugin.tool]]  command tools that use scripts from the repo. Same fields as tools.toml;
+#                the command runs inside the plugin folder.
+# Tool names reach the model as <plugin>__<tool>. Risk classes and temperaments work as for any tool.
+#
+# What is enforced:
+#   * only GitHub, only a pinned commit (never a branch or tag), and every file fingerprinted;
+#   * a plugin whose files changed since installation is NOT loaded, with a warning and an audit entry;
+#   * a tool whose definition changes after you pinned it is disabled, and the model only ever sees the
+#     text you reviewed;
+#   * plugin servers start only when first used, receive only the variables listed in `env`, and
+#     the same no-installers, no-shells rules as tools.toml apply to every command.
+# Keep plugins from writing inside their own folder; a changed file means a rejected plugin.
+#
+# Optional policy: refuse `plugin add` for any other GitHub owner. Keep this line above all [[plugin]] entries.
+# allowed_owners = ["your-org", "wazuh", "splunk"]

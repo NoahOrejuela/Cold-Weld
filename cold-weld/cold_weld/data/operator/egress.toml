@@ -1,0 +1,15 @@
+# EGRESS settings: optional. egress works with none of these set; uncomment to change a default. Yours to edit.
+#
+# Destinations you expect. When set, every outside connection not on this list is flagged `unexpected`.
+# Entries: an address or range ("10.0.0.0/8"), or address:port ("198.51.100.7:443", "[2001:db8::/32]:443").
+# expected = ["10.0.0.0/8", "203.0.113.10:443"]
+#
+# More program names to treat as shells or interpreters (added to sh, bash, python, perl, powershell, nc, socat ...).
+# interpreters = ["deno", "bun"]
+#
+# More ports to flag as mining pools (added to 3333, 4444, 5555, 7777, 8888, 9999, 14433, 14444, 45700).
+# pool_ports = [3334]
+#
+# fan_out = 5          # internal hosts one process must reach (plus one outside connection) to look like a tunnel
+# recent_hours = 24    # an executable written more recently than this is flagged
+# ignore = ["sshd"]    # program names never flagged (they are still listed)

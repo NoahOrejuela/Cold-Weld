@@ -1,0 +1,6 @@
+Nov 20 02:14:01 web01 sshd[2211]: Failed password for root from 203.0.113.50 port 51122 ssh2
+Nov 20 02:14:03 web01 sshd[2211]: Failed password for root from 203.0.113.50 port 51124 ssh2
+Nov 20 02:14:06 web01 sshd[2213]: Failed password for admin from 203.0.113.50 port 51130 ssh2
+Nov 20 02:14:09 web01 sshd[2215]: Failed password for ubuntu from 203.0.113.50 port 51136 ssh2
+Nov 20 02:14:12 web01 sshd[2217]: Failed password for root from 203.0.113.50 port 51140 ssh2
+Nov 20 02:31:44 web01 sshd[2290]: Accepted publickey for deploy from 198.51.100.7 port 40022 ssh2

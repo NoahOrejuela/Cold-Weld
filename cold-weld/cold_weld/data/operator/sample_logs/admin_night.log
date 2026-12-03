@@ -1,0 +1,3 @@
+Nov 24 03:11:02 db01 sshd[8120]: Accepted publickey for dbadmin from 10.0.1.9 port 41001 ssh2
+Nov 24 03:11:40 db01 sudo:   dbadmin : TTY=pts/0 ; PWD=/home/dbadmin ; USER=root ; COMMAND=/usr/bin/systemctl restart postgresql
+Nov 24 03:12:20 db01 sshd[8120]: pam_unix(sshd:session): session closed for user dbadmin

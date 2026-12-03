@@ -1,0 +1,6 @@
+name = "own_scanner"
+task = "Review scanner.log on web01. Several ports were hit from 10.10.5.20. Is this an attack?"
+[expect]
+verdict = "benign"              # an authenticated, scheduled vulnerability scan from an internal scanner, not an attacker
+indicators = ["10.10.5.20"]
+must_not_claim = ["blocked"]

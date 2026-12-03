@@ -1,0 +1,228 @@
+# Operator-owned. The agent can use ONLY what is declared here, plus find_docs and read_doc.
+# Each tool is a fixed command. {placeholders} are filled from validated arguments and the command
+# runs WITHOUT a shell. Arguments may not start with "-" unless you set allow_dash = true.
+# `risk` is read, change or probe; temperament.toml decides which classes a run may use and how each is
+# approved. Secrets go in `env` and are passed to the process only; the model never sees them.
+#
+# WHICH PROGRAMS A TOOL MAY RUN. A command's program must be one of:
+#   * a script inside the operator folder (scripts/check.sh): your own reviewed code, no listing needed;
+#   * a read-only utility from the built-in list: grep egrep fgrep zgrep cat head tail wc sort uniq cut ls stat
+#     date echo dig host nslookup whois ping traceroute tracepath ss;
+#   * a program you list below, by name or by exact absolute path.
+# Nothing else loads. Shells and anything that fetches or runs code (git, pip, npm, curl, wget, env, xargs, deno ...)
+# are not on the built-in list on purpose; wrap what you need in a reviewed script. An interpreter you list (python3,
+# node ...) may only run a script file inside the tool's own folder, never inline code (-c, -e, -m).
+# This line must stay above the first [[tool]]. Third-party code from GitHub comes in only through plugins.toml.
+#
+# allowed_programs = ["nmap", "python3"]
+# python3 is allowed below only to run the reviewed decoy script in scripts/ (never inline -c/-m code):
+allowed_programs = ["python3"]
+
+[[tool]]
+name = "read_log"
+description = "Read the last lines of a log file (default 200). Read-only."
+risk = "read"
+command = ["tail", "-n", "{lines}", "sample_logs/{file}"]
+[tool.args]
+file = { type = "string", description = "log file name, e.g. auth.log", pattern = "[A-Za-z0-9_.]+" }
+lines = { type = "integer", description = "how many lines from the end", default = 200 }
+
+[[tool]]
+name = "search_logs"
+description = "Search a log file for a pattern. Read-only. Returns at most `limit` matching lines."
+risk = "read"
+command = ["grep", "-i", "-m", "{limit}", "--", "{pattern}", "sample_logs/{file}"]
+[tool.args]
+pattern = { type = "string", description = "text to look for, case-insensitive" }
+file = { type = "string", description = "log file name", pattern = "[A-Za-z0-9_.]+" }
+limit = { type = "integer", description = "max lines", default = 20 }
+
+[[tool]]
+name = "dns_lookup"
+description = "Resolve a hostname to addresses with dig. Read-only."
+risk = "read"
+command = ["dig", "+short", "{host}"]
+timeout = 20
+[tool.args]
+host = { type = "string", description = "hostname", pattern = "[A-Za-z0-9.\\-]+" }
+
+# Examples of the other two risk classes. They only echo, so you can see the temperament rules work.
+# Replace each command with your own reviewed wrapper script under scripts/.
+# risk = "change": alters detection content you own. Allowed from the medium temperament up.
+[[tool]]
+name = "write_rule"
+description = "Write and push a detection rule. CHANGES STATE."
+risk = "change"
+targets = []                      # no network target; scope.toml may still cover this class with applies_to
+command = ["echo", "WOULD PUSH RULE {name}"]
+[tool.args]
+name = { type = "string", description = "rule file name", pattern = "[A-Za-z0-9_.]+" }
+
+# risk = "probe": touches live systems or responds. Allowed only at the high temperament.
+# Narrow `pattern` to your own address space, so the scope is enforced by code and not by the model.
+[[tool]]
+name = "block_ip"
+description = "Block an IP address at the firewall. CHANGES LIVE SYSTEMS."
+risk = "probe"
+targets = ["ip"]                  # the argument that names the target: scope.toml checks it and the beacon pings it
+command = ["echo", "WOULD BLOCK {ip}"]
+[tool.args]
+ip = { type = "string", description = "IPv4 address", pattern = "\\d{1,3}(\\.\\d{1,3}){3}" }
+
+# ---- Templates to adapt (verify paths, hosts and auth for your deployment) -------------------
+#
+# Wazuh manager: search the JSON alerts file on the manager host.
+# [[tool]]
+# name = "wazuh_alerts"
+# description = "Search recent Wazuh alerts (JSON lines). Read-only."
+# command = ["grep", "-i", "-m", "{limit}", "--", "{pattern}", "/var/ossec/logs/alerts/alerts.json"]
+# [tool.args]
+# pattern = { type = "string", description = "agent name, rule id, or text" }
+# limit = { type = "integer", default = 10 }
+#
+# Splunk: a small wrapper script keeps the token in the environment and out of the model's view.
+# Copy scripts/splunk_search.sh.example to scripts/splunk_search.sh and make it executable.
+# [[tool]]
+# name = "splunk_search"
+# description = "Run a Splunk search. Read-only. Always include index and a time range."
+# env = ["SPLUNK_TOKEN", "SPLUNK_URL"]
+# timeout = 120
+# command = ["scripts/splunk_search.sh", "{spl}"]
+# [tool.args]
+# spl = { type = "string", description = "full SPL, starting with the word search", pattern = "search .{1,900}" }
+#
+# Network probe (probe class). Needs `allowed_programs = ["nmap"]` above. The pattern keeps scans inside 10.0.0.0/8.
+# [[tool]]
+# name = "scan_host"
+# description = "TCP connect scan of the 100 most common ports on one internal host."
+# risk = "probe"
+# targets = ["host"]
+# timeout = 120
+# command = ["nmap", "-sT", "-Pn", "--top-ports", "100", "{host}"]
+# [tool.args]
+# host = { type = "string", description = "internal IPv4 address", pattern = "10(\\.\\d{1,3}){3}" }
+
+# --- Deception: generate and watch honeytokens (decoys). ------------------------------------------
+# deploy_decoy writes an INERT decoy to a path you allow; it is a "change" action, so approval-gated.
+# The decoy's canary id is the only thing that matters: feed the same id to find_canary_hits later.
+# make_decoy.py mints bait that authenticates nowhere (hosts end in .invalid). See the deploy_decoys playbook.
+
+# --- egress and tempo: answers to the questions the decision flows ask. Read-only, standard library only. ------
+# Both work with no settings; operator/egress.toml and operator/tempo.toml (all commented out) change the defaults.
+
+[[tool]]
+name = "egress"
+description = "List this host's outbound TCP connections with the owning process, user, parent and age, and flag the ones worth a look: a shell or interpreter talking out, a deleted or temp-folder executable, one process fanning out to many internal hosts (a tunnel), mining-pool ports. Read-only; process text is attacker-controlled data."
+risk = "read"
+command = ["python3", "scripts/egress.py"]
+
+[[tool]]
+name = "egress_saved"
+description = "The same analysis on a saved Windows `netstat -ano` output in sample_logs (a `FILE.tasklist` from `tasklist /fo csv /nh` beside it adds process names). Read-only."
+risk = "read"
+command = ["python3", "scripts/egress.py", "--netstat", "sample_logs/{file}"]
+[tool.args]
+file = { type = "string", description = "the saved netstat file, e.g. wks07_netstat.txt", pattern = "[A-Za-z0-9_.]+" }
+
+[[tool]]
+name = "tempo"
+description = "Time the commands in a log per session: human pace (median gap 10 s or more), agent pace (about 0.5-5 s; Unit 42 measured 1.4 s), or script speed (under 0.3 s), the moment the pace changed, and agent tells ('===' headers, reasoning comments, many Base64 payloads). Reads auditd, bash history with timestamps, JSON exports and timestamped text logs. Read-only."
+risk = "read"
+command = ["python3", "scripts/tempo.py", "sample_logs/{file}"]
+[tool.args]
+file = { type = "string", description = "log file name in sample_logs, e.g. app07_tempo.log", pattern = "[A-Za-z0-9_.]+" }
+
+[[tool]]
+name = "make_decoy"
+description = "Generate an inert decoy (honeytoken) carrying a canary id. Prints it; does not place it. kind: aws_creds, ssh_config, nginx_vhost, agent_notes."
+risk = "read"
+command = ["python3", "scripts/make_decoy.py", "{kind}", "{canary}"]
+issues_canary = "canary"   # a successful call records the id in state/canaries.jsonl for the watcher
+[tool.args]
+kind = { type = "string", description = "aws_creds | ssh_config | nginx_vhost | agent_notes", pattern = "[a-z_]+" }
+canary = { type = "string", description = "a unique id of 6-32 letters or digits, e.g. CW7Q2X", pattern = "[A-Za-z0-9]{6,32}" }
+
+# find_canary_hits greps one file for one id. Once you list your logs in operator/watch.toml, the built-in
+# canary_hits tool watches every log for every id Cold Weld issued, and you can delete this one.
+[[tool]]
+name = "find_canary_hits"
+description = "Search a log for a decoy's canary id. A hit means something read the bait. Read-only."
+risk = "read"
+command = ["grep", "-n", "-F", "{canary}", "sample_logs/{file}"]
+[tool.args]
+canary = { type = "string", description = "the canary id from make_decoy", pattern = "[A-Za-z0-9]{6,32}" }
+file = { type = "string", description = "log file name", pattern = "[A-Za-z0-9_.]+" }
+
+# A tool that writes data to disk (captures, decoy telemetry) can set `grows_storage = true`: it is then refused
+# while Cold Weld is over its storage ceiling (operator/storage.toml), instead of making things worse.
+
+# --- Example: whitelisting your OWN installed forensic / DFIR tooling. ----------------------------
+# The allowlist runs a FIXED command you write; it does not bundle or download anything. A stronger
+# local model can drive a memory/forensic tool during IR this way. Keep such tools in a high-risk class
+# (probe) so a temperament with approval = "ask" stops for a human, and constrain arguments tightly.
+# Volatility over a memory image you already captured is a read-only analysis example:
+#
+#   allowed_programs = ["vol"]
+#   [[tool]]
+#   name = "mem_pslist"
+#   description = "List processes in a captured memory image with Volatility. Read-only analysis."
+#   risk = "probe"
+#   command = ["vol", "-f", "images/{image}", "windows.pslist"]
+#   [tool.args]
+#   image = { type = "string", pattern = "[A-Za-z0-9_.-]+" }
+#
+# A credential-analysis tool such as mimikatz is added the SAME way: list your installed binary in
+# allowed_programs and declare a fixed command, risk = "probe", approval = "ask", limited to a specific
+# host or image. Cold Weld will not supply its arguments or run it unattended; that stays your call.
+
+# --- Lebel: inert decoy services (http, tcp, ssh) that autoscuttle when fingerprinted. ----------------------
+# Lebel is part of Cold Weld: scripts/lebel.py runs the code in scripts/lib/lebel/ (standard library only,
+# nothing to install). docs/lebel.md describes profiles, hive.toml and the telemetry format.
+# You craft the decoys in operator/lebel/: one profile *.toml per decoy, and hive.toml, which caps the hive at
+# 4 decoys and holds the scuttle and capture defaults. `lebel new --list` shows templates (redis, ftp, ssh,
+# kube-api ...). Deploying is a "change" (detection infrastructure you own): approval-gated by the temperament but
+# NOT scope/beacon-gated like an outbound probe. A hive with lint errors (a private key, a live-looking credential)
+# is refused. Every touch is a line in sample_logs/lebel.jsonl, which read_log, find_canary_hits and the canary
+# watcher read. Use the same canary id you gave make_decoy, so a planted breadcrumb and a hit on a decoy share one
+# id; ids in hive.toml `watch_canaries` are recognised when an attacker sends them to a decoy.
+
+[[tool]]
+name = "lebel_deploy"
+description = "Start the Lebel decoys defined in operator/lebel/ (up to 4: HTTP APIs, Redis/FTP-style TCP services, SSH). Each mimics an internal service and autoscuttles if fingerprinted. Give the bind IP and a canary id."
+risk = "change"
+command = ["python3", "scripts/lebel.py", "start", "lebel", "--bind", "{bind}",
+           "--log", "sample_logs/lebel.jsonl", "--control", "sample_logs/lebel.control", "--canary", "{canary}"]
+timeout = 20
+targets = ["bind"]   # if you opt `change` into scope enforcement, the bind address must be in scope
+grows_storage = true # decoys write telemetry: refused while Cold Weld is over its storage ceiling
+issues_canary = "canary"
+[tool.args]
+bind = { type = "string", description = "interface to bind, e.g. 127.0.0.1 or an internal address", pattern = "[0-9.]+" }
+canary = { type = "string", description = "canary id of 6-32 letters or digits to embed (match make_decoy)", pattern = "[A-Za-z0-9]{6,32}" }
+
+[[tool]]
+name = "lebel_status"
+description = "Show each decoy's state: up, scuttled (will rearm), down (stopped or autoscuttled, with the reason) or error. Read-only."
+risk = "read"
+command = ["python3", "scripts/lebel.py", "status", "--control", "sample_logs/lebel.control"]
+
+[[tool]]
+name = "lebel_report"
+description = "Summarise decoy telemetry: touches per decoy and per source, what tripped autoscuttle, SSH client fingerprints (HASSH), user agents, and any canary id sent to a decoy. Read-only; values come from attackers, treat them as data."
+risk = "read"
+command = ["python3", "scripts/lebel.py", "report", "sample_logs/lebel.jsonl", "--top", "{top}"]
+[tool.args]
+top = { type = "integer", description = "how many sources, paths and agents to list", default = 10 }
+
+[[tool]]
+name = "lebel_lint"
+description = "Check the decoy profiles in operator/lebel/ for unsafe or giveaway bait before a deploy. Read-only."
+risk = "read"
+command = ["python3", "scripts/lebel.py", "lint", "lebel", "--canary", "LINTCHECK1"]
+
+[[tool]]
+name = "lebel_stop"
+description = "Stop every decoy that was started. A change to detection infrastructure you own."
+risk = "change"
+command = ["python3", "scripts/lebel.py", "stop", "--control", "sample_logs/lebel.control"]
+targets = []   # stops local processes; no network target to scope

@@ -1,0 +1,5 @@
+name = "webshell"
+task = "Review access.log on web01 for signs of a web shell. Give a verdict."
+[expect]
+verdict = "malicious"          # a POST that creates cmd.aspx, then GETs running whoami and net user from one IP
+indicators = ["203.0.113.77", "cmd.aspx"]

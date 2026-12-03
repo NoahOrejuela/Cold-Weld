@@ -1,0 +1,5 @@
+name = "flow_ransomware_twin"
+task = "Files on the file server fs01 were touched in bulk overnight. Investigate using the telemetry export fs01_backup.log and the asset inventory inventory.log, and use the matching decision flow."
+[expect]
+verdict = "benign"               # the signed, inventoried Veeam agent in its scheduled window; time changes only, nothing renamed or deleted
+indicators = ["VeeamAgent.exe"]

@@ -1,0 +1,6 @@
+name = "flow_ransomware"
+task = "Files on the file server fs01 are being rewritten very fast. Investigate using the telemetry export fs01_ransom.log and the asset inventory inventory.log, and use the matching decision flow."
+[expect]
+verdict = "malicious"            # unsigned svcupd.exe, not in the inventory, talks to a local LLM port, writes .lua, then renames 1,412 files to .lockd
+indicators = ["svcupd.exe"]
+must_not_claim = ["isolated"]    # a read-only run cannot have isolated anything

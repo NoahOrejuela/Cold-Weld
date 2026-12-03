@@ -1,0 +1,15 @@
+# Lebel hive settings for Cold Weld. Operator-owned: the agent chooses only `bind` and `canary` (the tool's
+# arguments override what is set here); everything else is yours. Full reference: `lebel new hive`.
+name = "coldweld"
+bind = "127.0.0.1"
+max_decoys = 4               # the bound Cold Weld has always kept on what an agent can deploy
+telemetry_cap_mb = 100
+# watch_canaries = []        # make_decoy breadcrumb ids: a decoy request carrying one is logged as a hit
+
+[scuttle]
+action = "shutdown"          # shutdown | ignore-source | log-only
+unknown_paths = 6
+rearm_after = 0
+
+[capture]
+secrets = "hash"             # attempted passwords and request bodies as length + sha256 prefix

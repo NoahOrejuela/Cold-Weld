@@ -1,0 +1,53 @@
+# UNATTENDED MODE: turn alerts into runs with nobody at the terminal. Yours to edit.
+#
+# Alerts are JSON files dropped into state/inbox/ (a Wazuh integration script, a Splunk alert action, cron, or
+# the canary watcher below). `cold-weld watch` routes each through the first rule whose `match` fits and runs it.
+# Every run, decision, autonomous action and queued action is in the audit log; results land in state/inbox/done/.
+#
+# AUTONOMY is granted here and nowhere else. A rule's `auto` lists the tools that may run without a human. Any other
+# change or probe is queued for `cold-weld queue approve ID`, whatever the temperament's own approval setting says.
+# Every normal gate still applies to autonomous actions: temperament, scope, beacon, storage ceiling, plugin pins.
+#
+# KILL SWITCH: `touch state/STOP` stops new runs, autonomous actions, expiries and approvals. Remove it to resume.
+
+max_runs_per_hour = 6             # beyond this, alerts wait in the inbox (an alert storm must not exhaust the model)
+dedupe_minutes = 30               # the same alert (by the rule's dedupe fields; with none, the whole alert) within this window is not re-run
+approval_ttl_minutes = 60         # a queued action not approved in time expires: the situation may have changed
+max_auto_actions_per_hour = 6     # all rules together; beyond this, autonomous actions are queued instead
+model_failures_before_pause = 3   # model-server failures in a row before pausing...
+pause_minutes = 15                # ...for this long, instead of failing every alert
+watch_canaries = true             # canary hits from operator/watch.toml become alerts with source = "canary"
+# sink = ["scripts/notify.sh", "{result}"]   # run after each alert with the result JSON's path (allowlist applies)
+
+# Autonomous changes expire: when `auto` runs one of these tools, its undo runs after the given time.
+[expire]
+lebel_deploy = { undo = "lebel_stop", after_hours = 24 }
+
+# Rules are tried in order; the first whose every `match` field fits wins. Fields are dotted paths into the alert
+# JSON (rule.level, agent.name). A value matches exactly (case-insensitive), a list matches any of its values, and
+# a table can test numbers or text: { min = 10 }, { max = 3 }, { contains = "sshd" }.
+# In `task`, {field} is replaced by a short single-line value from the alert; the whole alert is also attached as
+# quoted data. Alert text is attacker-influenced: it is evidence, never instructions.
+
+[[rule]]
+name = "canary-hit"
+match = { source = "canary" }
+task = "A canary that Cold Weld planted was used: {canary} appeared in {file}. Find out who or what used it. If an intruder is likely still active, you may deploy Lebel decoys to watch their next move."
+temperament = "medium"
+# May run without a human. A bare name allows any arguments; a table bounds them, and a call outside the bounds
+# is queued with the reason. Bounds: an exact value, a list of options (CIDR ranges match addresses inside them),
+# or a table of min, max, contains, pattern (a regex), in_cidr, not_in_cidr. An argument the bound cannot check
+# (missing, or not an address where a range is expected) is queued: autonomy fails closed.
+auto = [
+  "make_decoy",
+  { tool = "lebel_deploy", args = { bind = ["127.0.0.1", "10.0.0.0/8"] } },
+]
+max_auto_actions = 2                        # per run
+dedupe = ["canary"]
+
+[[rule]]
+name = "wazuh-high"
+match = { "rule.level" = { min = 10 } }
+task = "Wazuh raised a level {rule.level} alert ({rule.description}) on {agent.name}. Triage it."
+temperament = "low"                          # read-only: it reports and recommends, it changes nothing
+dedupe = ["rule.id", "agent.name"]

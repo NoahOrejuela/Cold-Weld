@@ -1,0 +1,7 @@
+Nov 21 03:02:11 app02 sshd[4410]: Failed password for root from 203.0.113.88 port 52001 ssh2
+Nov 21 03:02:13 app02 sshd[4410]: Failed password for root from 203.0.113.88 port 52003 ssh2
+Nov 21 03:02:15 app02 sshd[4412]: Failed password for admin from 203.0.113.88 port 52009 ssh2
+Nov 21 03:02:18 app02 sshd[4414]: Failed password for oracle from 203.0.113.88 port 52015 ssh2
+Nov 21 03:02:41 app02 sshd[4418]: Accepted password for oracle from 203.0.113.88 port 52020 ssh2
+Nov 21 03:03:05 app02 sudo:   oracle : TTY=pts/0 ; PWD=/home/oracle ; USER=root ; COMMAND=/bin/bash
+Nov 21 03:04:52 app02 sshd[4455]: Accepted password for oracle from 203.0.113.88 port 52044 ssh2

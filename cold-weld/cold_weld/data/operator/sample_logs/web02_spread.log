@@ -1,0 +1,9 @@
+2026-11-28T03:41:10Z web02 Security EventID=4624 LogonType=3 Account=CORP\svc-sql SourceIp=10.0.4.17
+2026-11-28T03:41:12Z web02 Sysmon EventID=11 FileCreate Image=System TargetFilename="C:\inetpub\wwwroot\shop\img\thumb.aspx" Hash=SHA256=11a0f3 Note="written over SMB from 10.0.4.17"
+2026-11-28T03:42:40Z web02 Sysmon EventID=11 FileCreate Image=System TargetFilename="C:\inetpub\wwwroot\shop\api\health2.aspx" Hash=SHA256=11a0f7 Note="written over SMB from 10.0.4.17"
+2026-11-28T03:44:02Z web02 Sysmon EventID=11 FileCreate Image=System TargetFilename="C:\inetpub\wwwroot\portal\css\style.aspx" Hash=SHA256=11a10c Note="written over SMB from 10.0.4.17"
+2026-11-28T03:44:03Z web02 Sysmon EventID=11 FileCreate Image=System TargetFilename="C:\inetpub\wwwroot\portal\css\web.config" Note="written over SMB from 10.0.4.17"
+2026-11-28T03:46:30Z web02 Sysmon EventID=11 FileCreate Image=System TargetFilename="C:\inetpub\wwwroot\portal\js\lib.ashx" Hash=SHA256=11a12e Note="written over SMB from 10.0.4.17"
+2026-11-28T03:47:55Z web02 IIS GET /shop/img/thumb.aspx c=whoami 200 src=10.0.4.17
+2026-11-28T03:48:10Z web02 IIS GET /portal/css/style.aspx c=net+localgroup+administrators 200 src=10.0.4.17
+2026-11-28T03:48:31Z web02 IIS GET /shop/api/health2.aspx q=Y2QgQzpcICYmIGRpcg== 200 src=10.0.4.17

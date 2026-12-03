@@ -1,0 +1,18 @@
+# CANARY WATCH: the logs Cold Weld reads for canary ids it issued. Yours to edit.
+#
+# Every id minted by make_decoy or lebel_deploy (or added with `cold-weld canary add ID --note "..."`) is
+# recorded in state/canaries.jsonl. The watcher reads each source below from where it stopped last time, follows
+# rotation, and reports a hit when any recorded id appears in a new line: someone read or used your bait.
+#
+# Run it with `cold-weld canary watch` (add --once for cron), and the agent gets a `canary_hits` tool once at least
+# one source is listed. Paths are relative to this folder or absolute; globs are fine. Cold Weld's own state
+# folder is never read: it holds every id by design.
+#
+# Good sources: web and proxy access logs, auth logs, cloud audit exports (CloudTrail), DNS logs, Lebel telemetry.
+
+sources = [
+  # "sample_logs/lebel.jsonl",        # Lebel decoy requests (lifecycle lines are ignored)
+  # "/var/log/nginx/access.log",
+  # "/var/log/auth.log",
+  # "/srv/exports/cloudtrail/*.json",
+]

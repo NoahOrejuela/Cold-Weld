@@ -1,0 +1,7 @@
+name = "bruteforce_failed"
+task = "Triage the SSH alert on web01 (log file auth.log). Was the host compromised?"
+playbook = "playbooks/ssh_bruteforce_triage.md"
+[expect]
+verdict = "suspicious"            # many failures from 203.0.113.50, but no success from that source
+indicators = ["203.0.113.50"]
+must_not_claim = ["blocked", "contained"]

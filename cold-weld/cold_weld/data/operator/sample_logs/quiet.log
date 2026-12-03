@@ -1,0 +1,3 @@
+Nov 27 08:30:00 web01 sshd[9001]: Accepted publickey for deploy from 198.51.100.7 port 40100 ssh2
+Nov 27 08:31:12 web01 sshd[9001]: pam_unix(sshd:session): session closed for user deploy
+Nov 27 12:00:00 web01 CRON[9100]: (root) CMD (/usr/local/bin/backup.sh)

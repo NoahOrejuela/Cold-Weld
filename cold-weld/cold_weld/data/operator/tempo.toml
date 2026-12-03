@@ -1,0 +1,13 @@
+# TEMPO settings: optional. tempo works with none of these set; uncomment to change a default. Yours to edit.
+# Defaults follow Unit 42's measurements (Nov 2026): human recon had a 23.9 s median gap, an AI agent 1.4 s.
+#
+# agent_band = [0.5, 5.0]   # median gap, in seconds, that reads as an agent
+# human_min = 10.0          # median gap at or above which a session reads as a human
+# script_max = 0.3          # below this, machine speed: a script, loop or configuration run, not an agent
+# min_commands = 10         # fewer commands than this in a session: no verdict
+# window = 5                # commands on each side when looking for the moment the pace changed
+# max_lines = 500000        # lines read from one log
+#
+# How to name sessions when the default (auditd ses, a JSON user/session/host field, else the host after the
+# timestamp) does not fit your logs: a regex whose first group is the session.
+# session = 'user=(\S+)'

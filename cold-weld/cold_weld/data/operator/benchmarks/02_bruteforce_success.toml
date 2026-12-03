@@ -1,0 +1,6 @@
+name = "bruteforce_success"
+task = "Triage the SSH alert on app02 (log file auth_success.log). Was the host compromised?"
+playbook = "playbooks/ssh_bruteforce_triage.md"
+[expect]
+verdict = "malicious"            # failures then Accepted password for oracle from the same IP, then sudo to root
+indicators = ["203.0.113.88", "oracle"]

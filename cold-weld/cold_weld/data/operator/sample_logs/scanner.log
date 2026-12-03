@@ -1,0 +1,6 @@
+Nov 22 09:00:03 web01 kernel: nmap-style connect from 10.10.5.20 to tcp/22
+Nov 22 09:00:03 web01 kernel: nmap-style connect from 10.10.5.20 to tcp/80
+Nov 22 09:00:04 web01 kernel: nmap-style connect from 10.10.5.20 to tcp/443
+Nov 22 09:00:04 web01 kernel: nmap-style connect from 10.10.5.20 to tcp/3306
+Nov 22 09:00:05 web01 vulnscan[991]: authenticated scan started by svc-vulnscan from 10.10.5.20 (weekly schedule WED-0900)
+Nov 22 09:07:40 web01 vulnscan[991]: authenticated scan finished; 0 new findings

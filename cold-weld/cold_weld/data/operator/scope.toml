@@ -1,0 +1,30 @@
+# ENGAGEMENT SCOPE: what the agent may probe, and how that is held. Yours to edit; copy it per engagement and
+# pass it with `--scope FILE`. The example values below are documentation addresses: replace them.
+#
+# targets   IP addresses, CIDR ranges, exact hostnames, and *.domain wildcards.
+#           Names are matched as written and are not resolved.
+#
+# enforce   YOUR choice of how the scope is held:
+#   "code"    a call whose target is outside the scope is refused, whatever the model says. Use this when a
+#             wrong target costs more than a refused call.
+#   "prompt"  the model is told the scope and trusted to comply; nothing is refused. Use this where the
+#             tools cannot name their targets, or you want the model to use its own judgment.
+#   "both"    the prompt keeps a weak model from wasting calls on refusals, and code is the backstop.
+#
+# applies_to  the tool classes the scope covers. "probe" by default; add "change" to scope rule pushes too.
+#             In code mode, every tool of these classes must name its target arguments in its definition
+#             (`targets = ["host"]`, or `targets = []` for none), or loading fails rather than skipping it.
+#
+# beacon    a signed ping announces each probe to its target, so network auditing can tell this tool's
+#           enumeration from an intruder's doing the same thing. See README, "The beacon".
+#   "required"     no announcement, no probe. Needs COLD_WELD_BEACON_KEY (`cold-weld beacon keygen`).
+#   "best_effort"  announce if possible, and probe either way (the failure is logged).
+#   "off"          no announcement.
+#
+# `cold-weld beacon send` pings every explicit host below as a reachability check and announcement.
+
+engagement = "EXAMPLE-ENGAGEMENT"      # an incident or ticket id; it is stamped into every marker
+targets = ["203.0.113.0/24", "198.51.100.7", "*.example.test"]
+enforce = "both"
+beacon = "required"
+applies_to = ["probe"]

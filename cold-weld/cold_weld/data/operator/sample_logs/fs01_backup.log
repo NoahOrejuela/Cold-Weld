@@ -1,0 +1,8 @@
+2026-11-28T01:00:02Z fs01 Sysmon EventID=1 ProcessCreate Image="C:\Program Files\Veeam\Endpoint Backup\VeeamAgent.exe" ParentImage="C:\Windows\System32\services.exe" User="NT AUTHORITY\SYSTEM" Signed=true Signer="Veeam Software Group GmbH"
+2026-11-28T01:00:05Z fs01 Sysmon EventID=11 FileCreate Image="C:\Program Files\Veeam\Endpoint Backup\VeeamAgent.exe" TargetFilename="E:\Backups\fs01\D_Shares_2026-11-28.vbk"
+2026-11-28T01:00:06Z fs01 Sysmon EventID=2 FileTimeChange Image="C:\Program Files\Veeam\Endpoint Backup\VeeamAgent.exe" TargetFilename="D:\Shares\Finance\q3_forecast.xlsx"
+2026-11-28T01:00:06Z fs01 Sysmon EventID=2 FileTimeChange Image="C:\Program Files\Veeam\Endpoint Backup\VeeamAgent.exe" TargetFilename="D:\Shares\Finance\payroll_nov.csv"
+2026-11-28T01:00:07Z fs01 Sysmon EventID=2 FileTimeChange Image="C:\Program Files\Veeam\Endpoint Backup\VeeamAgent.exe" TargetFilename="D:\Shares\HR\reviews_2026.docx"
+2026-11-28T01:00:07Z fs01 Sysmon EventID=11 FileCreate Image="C:\Program Files\Veeam\Endpoint Backup\VeeamAgent.exe" TargetFilename="E:\Backups\fs01\D_Shares_2026-11-28.vbm"
+2026-11-28T01:38:51Z fs01 summary: 1,388 FileTimeChange events by VeeamAgent.exe under D:\Shares between 01:00:06 and 01:38:40; no files renamed or deleted
+2026-11-28T01:38:52Z fs01 VeeamAgent: job "fs01-shares" completed successfully, 1,388 files, 41.2 GB

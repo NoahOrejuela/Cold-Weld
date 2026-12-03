@@ -1,0 +1,35 @@
+# STORAGE CEILING: how much disk Cold Weld may manage, and what it may clean up to stay under it. Yours to edit.
+#
+# The ceiling is chosen per launch. Highest priority first:
+#   cold-weld --storage-cap 12G run ...        (this launch only)
+#   export COLD_WELD_STORAGE_CAP=12G           (this shell)
+#   cap = "..." below                          (this operator folder)
+#   20G                                        (the default)
+# Sizes take K, M, G or T (powers of 1024). Check where you stand with `cold-weld storage`.
+#
+# What counts: the state, operator and harness folders, plus the two folders below if you set them. Those two are
+# only measured, never touched: Cold Weld does not download models, it only counts the weights you run.
+#
+# Never deleted: the audit log (rotated, never removed), all configuration, the harness, adopted and rolled-back
+# improvement rounds, model weights, the runtime. Deleted oldest first, only when over the ceiling and only once
+# past the retention below: run records, rejected/failed/staged improvement rounds, rotated telemetry, leftover
+# plugin staging folders. Each deletion is written to the audit log. `cold-weld storage clean` removes everything
+# past retention on demand; add --dry-run to see the list first.
+#
+# Over the ceiling with nothing left to delete: commands that add data (improve, plugin add/update, tools marked
+# grows_storage such as lebel_deploy, including one approved from the unattended queue) are refused; runs continue
+# with a warning.
+
+# cap = "20G"
+# model_dir = "/srv/models"            # the folder holding your GGUF or safetensors weights
+# runtime_dir = "/opt/cold-weld/venv"  # the Python environment Cold Weld is installed in
+# Both are walked at most once an hour (they change only when you install or upgrade); `cold-weld storage` always
+# measures them fresh.
+
+keep_runs_days = 90          # run records older than this may be deleted when over the ceiling
+keep_rounds_days = 30        # rejected, failed and staged improvement rounds older than this
+audit_rotate_mb = 50         # the audit log is compressed to audit-NNNN.jsonl.gz past this size; the hash chain continues
+
+telemetry = ["sample_logs/lebel.jsonl"]   # files written by decoys and sensors, relative to this folder
+telemetry_rotate_mb = 20     # compressed to NAME.NNNN.gz past this size
+telemetry_keep_days = 30     # rotated telemetry older than this may be deleted when over the ceiling
