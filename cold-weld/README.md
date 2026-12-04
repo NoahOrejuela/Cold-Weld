@@ -448,15 +448,4 @@ memory or forensic tool during IR, list your installed binary in `allowed_progra
 `risk = "probe"` with `approval = "ask"`, scoped to one host or a captured image. `tools.toml` carries a read-only
 Volatility example. A credential-analysis tool such as mimikatz is added the same way, against a target you specify;
 Cold Weld will not supply its arguments or run it unattended, and that decision stays yours.
-
-## Not done yet
-
-- **Not yet run against a live GLM or DeepSeek server.** It has been run end to end against Qwen3-0.6B on llama.cpp
-  (CPU). GLM's call markup, reasoning fields and request switches are tested against a mock server built from Z.ai's
-  and vLLM's documentation. `cold-weld doctor` is the first thing to run against yours.
-- The beacon was tested on loopback only, and the sensor filter was not run against real capture tooling. No Windows
-  or IPv6.
-- The commit-history check was tested against a stand-in for GitHub's API (it rate-limited this project's sandbox).
-  Private repositories and remote MCP servers are not supported, the latter on purpose.
-- Scope matches names as written; a name in scope that resolves somewhere unexpected is a DNS question it cannot see.
 - Documents must be text. Convert PDFs first.
