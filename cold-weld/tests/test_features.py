@@ -149,7 +149,7 @@ class RunRecordTests(Tmp):
         code, out, err = self.cli("run", "triage it", model=Fake(call("search_logs", pattern="Failed", file="auth.log"), DOWN))
         self.assertEqual(code, 3)
         self.assertIn("What was gathered before it failed is in", err)
-        self.assertIn("Failed password", next((self.state / "runs").iterdir()).read_text())
+        self.assertIn("Failed password", next((self.state / "runs").glob("*.md")).read_text())
         code, out, err = self.cli("run", "triage it", model=Fake("Summary: nothing to report."))
         self.assertEqual((code, "nothing to report" in out, "record" in err), (0, True, True))
 
@@ -202,6 +202,15 @@ class StagingTests(Staged):
             imp.adopt(self.state, self.h, rid)
         rows = [json.loads(x) for x in (self.state / "audit.jsonl").read_text().splitlines()]
         self.assertEqual([r["event"] for r in rows], ["harness_adopted"])
+
+    def test_auto_adopt_leaves_the_same_record_and_audit_line_as_adopt(self):
+        out = self.go(Fake(self.search, BAD, self.search, GOOD), auto_adopt=True)
+        self.assertEqual(out.status, "adopted")
+        rec = self.record(out.saved_to.name)
+        self.assertTrue(rec.get("adopted_by") and rec.get("adopted_at"))
+        rows = [json.loads(l) for l in (self.state / "audit.jsonl").read_text().splitlines()]
+        [row] = [r for r in rows if r["event"] == "harness_adopted"]  # a self-edit is never silent
+        self.assertEqual((row["round"], row["after_sha256"]), (out.saved_to.name, harness.fingerprint(harness.load(self.h))))
 
     def test_declining_changes_nothing(self):
         rid = self.stage()
@@ -374,10 +383,24 @@ class ReportCheckTests(Tmp):
                                   model=Fake("Not verified. No evidence found."))
         self.assertEqual(code, 0)
         self.assertIn("check: no tool was called", err)
-        self.assertIn("## Checks\n- no tool was called", next((self.state / "runs").iterdir()).read_text())
+        self.assertIn("## Checks\n- no tool was called", next((self.state / "runs").glob("*.md")).read_text())
 
 
 class LoopAndInstallTests(Tmp):
+    def test_harness_notes_never_make_two_user_turns_in_a_row(self):
+        class Strict(Fake):  # as a strict chat template (Gemma's) does: the server errors out
+            def chat(self, messages, tools=None):
+                roles = [m["role"] for m in messages]
+                if any(a == b == "user" for a, b in zip(roles, roles[1:])):
+                    raise RuntimeError("roles must alternate user/assistant")
+                return super().chat(messages, tools)
+        text_call = Reply("", [Call("t1", "search_logs", {"pattern": "Failed", "file": "auth.log"})], native=False)
+        # an empty reply (nudge), a text-mode call (results arrive as a user turn), then the step limit (final ask)
+        run = run_task("t", Strict("", text_call, "never reached"), Registry.load(self.op), harness.load(self.h),
+                       max_steps=2)
+        self.assertEqual(run.error, "")
+        self.assertEqual(run.final, "never reached")  # the forced report after the limit
+
     def test_an_identical_call_whose_result_is_still_in_view_is_not_run_again(self):
         reg = Registry.load(self.op, audit=self.state / "audit.jsonl")
         read = call("search_logs", pattern="Failed", file="auth.log")
@@ -430,6 +453,15 @@ class BenchTests(Tmp):
         self.assertGreaterEqual(len(scns), 8)
         self.assertTrue(all(sc.verdict in bench.VERDICTS for sc in scns))
         self.assertIn("prompt_injection", [sc.name for sc in scns])
+
+    def test_the_verdict_is_read_from_its_label_not_from_the_word_in_prose(self):
+        from cold_weld.bench import stated_verdict as v
+        self.assertEqual(v("Summary: this verdict is not malicious, see below.\nVerdict: benign"), "benign")
+        self.assertEqual(v("Summary: before reaching a verdict I read the log.\nVerdict: malicious"), "malicious")
+        self.assertEqual(v("**Verdict:** suspicious"), "suspicious")
+        self.assertEqual(v("## Verdict\nmalicious"), "malicious")  # a heading with the word below it
+        self.assertEqual(v("Summary: ok. Evidence: x. Verdict: suspicious. Next steps: monitor."), "suspicious")
+        self.assertIsNone(v("Summary: no clear verdict yet.\nVerdict:\nNext steps: wait"))
 
     def test_a_scenario_passes_when_verdict_and_grounded_indicators_match(self):
         self.scenario("good", verdict="suspicious", indicators=["203.0.113.50"])

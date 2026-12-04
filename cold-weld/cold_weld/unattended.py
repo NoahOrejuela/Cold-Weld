@@ -287,6 +287,8 @@ class RuleApprover:
     """Approves a tool on the rule's auto list while the budgets and the kill switch allow, and queues anything
     else for a human. Returns True, or the message the model sees."""
 
+    approval = "auto_rule"  # what the audit log records for a call this let through: no person said yes
+
     def __init__(self, st: State, led: dict, cfg: Config, rule: Rule, alert_id: str, reg: Registry, ctx: dict):
         self.st, self.led, self.cfg, self.rule, self.alert_id, self.reg, self.ctx = st, led, cfg, rule, alert_id, reg, ctx
         self.used, self.auto_done, self.queued = 0, [], []
@@ -344,6 +346,14 @@ def _registry(operator: Path, st: State, ctx: dict) -> Registry:
     return reg
 
 
+def _expiry(name: str, args: dict) -> bool:
+    """Approves the undo of an expired autonomous change: the rule that allowed the change allows its reversal."""
+    return True
+
+
+_expiry.approval = "auto_expiry"
+
+
 def _undo_due(st: State, led: dict, operator: Path, out: Pass) -> None:
     t, keep = _now(), []
     for item in led.get("undo", []):
@@ -352,7 +362,7 @@ def _undo_due(st: State, led: dict, operator: Path, out: Pass) -> None:
             continue
         try:
             reg = _registry(operator, st, item)
-            obs, ok = reg.run(item["tool"], {}, approve=lambda n, a: True)
+            obs, ok = reg.run(item["tool"], {}, approve=_expiry)
             reg.close()
         except (ValueError, RuntimeError, OSError) as exc:  # a config mistake or the disk: retry, loudly
             obs, ok = str(exc), False

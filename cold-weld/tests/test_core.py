@@ -19,14 +19,19 @@ DATA = Path(cli.DATA)
 PINGS: list = []
 
 
+_FAKE_PING = mock.patch("cold_weld.beacon.ping", side_effect=lambda ip, payload, timeout=2.0: PINGS.append((ip, payload))
+                        or {"sent": True, "replied": False, "rtt_ms": None, "via": "fake", "error": ""})
+
+
 def setUpModule():
     """The shipped scope requires a beacon at high temperament. Give it a key, and a ping that sends nothing."""
     os.environ["COLD_WELD_BEACON_KEY"] = "ab" * 16
-    fake = mock.patch("cold_weld.beacon.ping", side_effect=lambda ip, payload, timeout=2.0: PINGS.append((ip, payload)) or
-                      {"sent": True, "replied": False, "rtt_ms": None, "via": "fake", "error": ""})
-    fake.start()
-    unittest.addModuleCleanup(fake.stop)
-    unittest.addModuleCleanup(os.environ.pop, "COLD_WELD_BEACON_KEY", None)
+    _FAKE_PING.start()
+
+
+def tearDownModule():  # not addModuleCleanup: pytest never runs those, and the fake ping leaked into later modules
+    _FAKE_PING.stop()
+    os.environ.pop("COLD_WELD_BEACON_KEY", None)
 
 
 class Fake:

@@ -34,6 +34,8 @@ from .temperament import CLASSES, Temperament
 from .util import append_audit, config_errors, truncate
 
 Approver = Callable[[str, dict], "bool | str"]  # True to go ahead; False to deny; a message to refuse with it
+# The audit log's `approval` for a call an approver let through: "approved" means a person said yes. An approver that
+# decides on its own (an unattended rule, an expiry) says so with an `approval` attribute, e.g. "auto_rule".
 deny_all: Approver = lambda name, args: False
 
 DOC_TOOLS = ("find_docs", "read_doc")  # reading operator documents: guidance, not evidence
@@ -227,6 +229,7 @@ class Registry:
         self.warnings, self.plugin_status = warnings or [], plugin_status or []
         self.storage_over = False  # set by the CLI after the storage check
         self.force_ask = False  # unattended runs: every change or probe goes through the approver
+        self.last_decision = ""  # the decision on the last call: ran, denied_..., queued_for_approval ...
         self._beaconed: dict[str, float] = {}  # address -> when it was last announced
 
     @classmethod
@@ -353,6 +356,7 @@ class Registry:
     def run(self, name: str, args: dict, approve: Approver = deny_all) -> tuple[str, bool]:
         """Return (observation, ok). Never raises: a failed call is information for the model."""
         obs, ok, decision, risk, approval = self._dispatch(name, args, approve)
+        self.last_decision = decision  # lets the run tell "waiting for a human" from "failed"
         short = {k: (v[:300] + "..." if isinstance(v, str) and len(v) > 300 else v) for k, v in args.items()}
         self._log("call", tool=name, risk=risk, args=short, decision=decision, ok=ok, approval=approval,
                   plugin=getattr(self.tools.get(name), "plugin", ""))
@@ -391,8 +395,8 @@ class Registry:
                         return (f"denied: target '{str(value)[:80]}' is outside the engagement scope. Stay within: "
                                 f"{', '.join(scope.targets)}", False, "denied_by_scope", risk, "")
             mode = self.temperament.mode(risk)
-            if mode == "auto" and self.force_ask:  # unattended: the routing rule, not the temperament, grants autonomy
-                mode = "ask"
+            if mode == "auto" and self.force_ask and risk != "read":  # unattended: the routing rule, not the
+                mode = "ask"                                           # temperament, grants changes and probes
             if mode == "deny":
                 return "denied: the operator does not allow this action", False, "denied_by_operator", risk, ""
             if risk != "read" and self.dry_run:
@@ -414,7 +418,7 @@ class Registry:
                     canary_mod.issue(self.state, str(value), source=tool.name, reason=self.reason)
                 except ValueError as exc:
                     out += f"\n[warning: this canary was not registered for watching: {exc}]"
-            return out, ok, "ran", risk, "approved" if mode == "ask" else "auto"
+            return out, ok, "ran", risk, getattr(approve, "approval", "approved") if mode == "ask" else "auto"
         except ValueError as exc:  # ToolError and any other bad value
             return f"bad call: {exc}", False, "bad_call", risk, ""
         except OSError as exc:  # a log rotated mid-scan, a full disk: information for the model, not a crash

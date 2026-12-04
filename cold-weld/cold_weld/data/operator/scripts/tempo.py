@@ -170,6 +170,8 @@ def analyse(cmds: list[tuple[float, str, str]], cfg: dict) -> list[dict]:
         for i in range(w, len(gaps) - w + 1):  # the first point where a human pace gives way to an agent's
             before, after = statistics.median(gaps[i - w:i]), statistics.median(gaps[i:i + w])
             if before >= cfg["human_min"] and lo <= after <= hi:
+                while i < len(gaps) and gaps[i] > hi:  # the window can start on the last slow gaps: step to the
+                    i += 1                             # first command that is followed at an agent's pace
                 rep["switch"] = {"at": items[i][0], "before": statistics.median(gaps[:i]), "after": statistics.median(gaps[i:]),
                                  "commands_after": len(items) - i}
                 rep["pace"] = "human, then agent"

@@ -29,6 +29,7 @@ class Run:
     events: list[dict] = field(default_factory=list)  # {"kind": say|call|result|bad|final, ...}
     steps: int = 0
     tool_errors: int = 0  # calls that failed, were denied, or named something that does not exist
+    queued: int = 0  # actions put in the approval queue for a human (unattended mode): not errors
     bad_calls: int = 0  # replies the harness could not parse or that were empty
     hit_limit: bool = False
     tokens: int = 0
@@ -40,6 +41,7 @@ class Run:
 
 
 LOW_WATER = 0.7  # once over the budget, trim to this share of it (see fit)
+TWIN_TEXT = 20_000  # characters of each observation kept in a run's JSON twin
 
 
 def fit(messages: list[dict], budget: int, keep: int = 2) -> int:
@@ -127,7 +129,7 @@ def run_task(task: str, model: Model, tools: Registry, tree: harness.Tree, *, ap
             else:
                 run.events.append({"kind": "bad", "text": "empty reply"})
                 nudge = "Your reply was empty. Call a tool or write your final report."
-            messages.append({"role": "user", "content": nudge})
+            tell(messages, nudge)
             continue
         if reply.text:
             run.events.append({"kind": "say", "text": reply.text})
@@ -146,12 +148,14 @@ def run_task(task: str, model: Model, tools: Registry, tree: harness.Tree, *, ap
                                         "arguments, another tool, or write your report."), False  # still in view
                 else:
                     obs, ok = tools.run(call.name, call.args, approve)
-            run.tool_errors += not ok
-            fails = 0 if ok else fails + 1
+            queued = not ok and getattr(tools, "last_decision", "") == "queued_for_approval" and bool(key)
+            run.queued += queued
+            run.tool_errors += not ok and not queued
+            fails = 0 if ok or queued else fails + 1  # waiting for a human is not the flow stalling
             path = str(call.args.get("path", "")) if call.name == "read_doc" and ok else ""
             if path.startswith("decision-flows/") and not path.endswith("README.md"):
                 flow = path
-            run.events.append({"kind": "result", "name": call.name, "ok": ok, "text": obs})
+            run.events.append({"kind": "result", "name": call.name, "ok": ok, "text": obs, "queued": queued})
             results.append((call, obs))
             keys.append(key)
             if ok and getattr(tools.tools.get(call.name), "risk", "read") in ACTING:  # something changed: re-reading is now a real check
@@ -168,17 +172,24 @@ def run_task(task: str, model: Model, tools: Registry, tree: harness.Tree, *, ap
                        "you already have. " if fallback else "Switch to the playbook that fits best (find_docs). ")
                     + "In your report, say where the flow stopped.")
             run.events.append({"kind": "fallback", "text": note})
-            if messages[-1]["role"] == "user":  # some chat templates reject two user turns in a row
-                messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{note}"}
-            else:
-                messages.append({"role": "user", "content": note})
+            tell(messages, note)
     run.hit_limit = True
-    messages.append({"role": "user", "content": "Step or time limit reached. Write your final report now from the "
-                                                "evidence you already have. Do not call tools."})
+    tell(messages, "Step or time limit reached. Write your final report now from the evidence you already have. "
+                   "Do not call tools.")
     if (final := ask(False)) is not None:
         run.final = final.text
         run.events.append({"kind": "final", "text": final.text})
     return run
+
+
+def tell(messages: list[dict], text: str) -> None:
+    """A note from the harness to the model, as a user turn. Added to the last message when that is already a user
+    turn (the task, or text-mode results): some chat templates (Gemma's, Mistral's) reject two user turns in a row,
+    and the server's error would end the run without a report."""
+    if messages[-1]["role"] == "user":
+        messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{text}"}
+    else:
+        messages.append({"role": "user", "content": text})
 
 
 def extend(messages: list[dict], reply, results) -> None:
@@ -209,7 +220,8 @@ def render(run: Run, obs_limit: int = 1500) -> str:
             lines.append(f"[ACTION] {e['name']} {json.dumps(e['args'])}")
         elif e["kind"] == "result":
             note = " (display-cut, not a tool defect)" if len(e["text"]) > obs_limit else ""
-            lines.append(f"[{'OBSERVATION' if e['ok'] else 'ERROR'}]{note} {truncate(e['text'], obs_limit)}")
+            label = "OBSERVATION" if e["ok"] else "QUEUED" if e.get("queued") else "ERROR"
+            lines.append(f"[{label}]{note} {truncate(e['text'], obs_limit)}")
         elif e["kind"] == "fallback":
             lines.append(f"[FALLBACK] {e['text']}")
         elif e["kind"] == "think":
@@ -234,12 +246,20 @@ def save_run(state: Path, run: Run, *, temperament: str, reason: str = "", engag
         path = runs / f"{stamp}-{temperament}-{n}.md"
     head = [f"# Run {stamp}", f"temperament: {temperament}", reason and f"reason: {reason}",
             engagement and f"engagement: {engagement}", storage and f"storage: {storage}",
-            f"steps: {run.steps}  tool errors: {run.tool_errors}  bad replies: {run.bad_calls}  tokens: {run.tokens}",
+            f"steps: {run.steps}  tool errors: {run.tool_errors}  bad replies: {run.bad_calls}  tokens: {run.tokens}"
+            + (f"  queued for approval: {run.queued}" if run.queued else ""),
             run.error and f"STOPPED EARLY: {run.error}", f"\n## Task\n{run.task}", f"\n## Trajectory\n{render(run, 4000)}",
             f"\n## Report\n{run.final or '(none)'}\n",
             findings and "## Checks\n" + "\n".join(f"- {f}" for f in findings) + "\n"]
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
         f.write("\n".join(x for x in head if x))
+    twin = {"stamp": stamp, "temperament": temperament, "reason": reason, "engagement": engagement, "task": run.task,
+            "report": run.final, "error": run.error, "steps": run.steps, "tool_errors": run.tool_errors,
+            "queued": run.queued, "findings": list(findings),
+            "events": [{**e, "text": e["text"][:TWIN_TEXT]} if "text" in e else e for e in run.events]}
+    with os.fdopen(os.open(path.with_suffix(".json"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w",
+                   encoding="utf-8") as f:  # the same run as data, for `cold-weld ir`
+        json.dump(twin, f, indent=1)
     return path
 
 

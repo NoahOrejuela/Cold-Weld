@@ -77,7 +77,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 </head>
 <body>
 <main>
-<h1>Cold Weld 0.21.4: project schematic</h1>
+<h1>Cold Weld 0.22.2: project schematic</h1>
 <p class="lede">A model-agnostic defensive-security agent harness. It is written in standard-library Python and runs against any OpenAI-compatible model server. One loop, <code>agent.run_task</code>, does all the work. Every route into it (an operator at the terminal, an alert in the inbox, a benchmark or an improvement round) passes each tool call through the same gate chain in <code>tools.Registry</code>.</p>
 
 <h2>Architecture</h2>
@@ -129,7 +129,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
   <text x="306" y="221" class="s">fit() budget, trimmed to 70% · repeat guard · ≤4 calls per turn</text>
   <text x="306" y="238" class="s">open decision flow + 3 failed calls → Fallback playbook</text>
   <text x="306" y="255" class="s">checks(): invented indicators, missing sections, docs-only</text>
-  <text x="306" y="272" class="m">save_run → state/runs/*.md</text>
+  <text x="306" y="272" class="m">save_run → state/runs/*.md + .json → ir</text>
   <text x="306" y="289" class="m">model.py: native · fenced JSON · GLM markup</text>
 
   <!-- core: registry -->
@@ -291,6 +291,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 ├── scope.toml        <span class="c"># engagement targets, beacon</span>
 ├── unattended.toml   <span class="c"># rules, auto bounds, budgets</span>
 ├── watch.toml        <span class="c"># logs scanned for canaries</span>
+├── actors.toml       <span class="c"># theorized-actor profiles for ir</span>
 ├── egress.toml  tempo.toml  <span class="c"># optional</span>
 ├── storage.toml      <span class="c"># ceiling and retention</span>
 ├── plugins.toml      <span class="c"># GitHub plugins + .lock</span>
@@ -336,18 +337,19 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <thead><tr><th>Module</th><th>Lines</th><th>Responsibility</th><th>Uses</th></tr></thead>
 <tbody>
 <tr><td><code>cli.py</code></td><td class="n">503</td><td>Commands, global <code>--storage-cap</code>, exit codes (1 = findings, 2 = config, 3 = runtime)</td><td>everything</td></tr>
-<tr><td><code>agent.py</code></td><td class="n">287</td><td>The tool loop, context fit, stall interrupt, post-run checks, run records</td><td>model, tools, harness</td></tr>
+<tr><td><code>agent.py</code></td><td class="n">319</td><td>The tool loop, context fit, stall interrupt, post-run checks, run records</td><td>model, tools, harness</td></tr>
 <tr><td><code>model.py</code></td><td class="n">267</td><td>OpenAI-compatible adapter: native, text and GLM call formats; reasoning fields; retries</td><td>stdlib</td></tr>
-<tr><td><code>tools.py</code></td><td class="n">648</td><td>Tool registry and gate chain, built-ins, decision-flow checks, argv execution</td><td>temperament, scope, beacon, canary, sensor, mcp</td></tr>
+<tr><td><code>tools.py</code></td><td class="n">656</td><td>Tool registry and gate chain, built-ins, decision-flow checks, argv execution</td><td>temperament, scope, beacon, canary, sensor, mcp</td></tr>
 <tr><td><code>temperament.py</code></td><td class="n">86</td><td>Risk classes and approval modes per temperament</td><td>util</td></tr>
 <tr><td><code>scope.py</code></td><td class="n">175</td><td>Engagement targets (CIDR, hosts, wildcard domains), enforcement mode</td><td>util</td></tr>
 <tr><td><code>beacon.py</code></td><td class="n">157</td><td>Signed ICMP marker: build, send, classify</td><td>stdlib</td></tr>
 <tr><td><code>sensor.py</code></td><td class="n">195</td><td>pcap and live capture reader; who else is pinging</td><td>beacon</td></tr>
 <tr><td><code>canary.py</code></td><td class="n">186</td><td>Canary registry, incremental log watcher, hit routing</td><td>util</td></tr>
-<tr><td><code>unattended.py</code></td><td class="n">553</td><td>Inbox, routing rules, RuleApprover, budgets, expiry, queue</td><td>agent, tools, canary, storage</td></tr>
+<tr><td><code>unattended.py</code></td><td class="n">569</td><td>Inbox, routing rules, RuleApprover, budgets, expiry, queue</td><td>agent, tools, canary, storage</td></tr>
+<tr><td><code>ir.py</code></td><td class="n">541</td><td>Compact incident report from a run's evidence: BLUF, timeline, theorized actors (operator/actors.toml)</td><td>canary, bench, util</td></tr>
 <tr><td><code>storage.py</code></td><td class="n">313</td><td>Ceiling, measurement, chain-preserving rotation, retention cleanup</td><td>util</td></tr>
-<tr><td><code>improve.py</code></td><td class="n">299</td><td>Propose–probe–decide–stage improvement rounds, adopt, rollback</td><td>agent, harness</td></tr>
-<tr><td><code>bench.py</code></td><td class="n">145</td><td>Graded scenarios: verdict plus evidence actually seen in tool output</td><td>agent</td></tr>
+<tr><td><code>improve.py</code></td><td class="n">303</td><td>Propose–probe–decide–stage improvement rounds, adopt, rollback</td><td>agent, harness</td></tr>
+<tr><td><code>bench.py</code></td><td class="n">150</td><td>Graded scenarios: verdict plus evidence actually seen in tool output</td><td>agent</td></tr>
 <tr><td><code>doctor.py</code></td><td class="n">123</td><td>Probes the model server: call mode, context, injection resistance</td><td>model, agent</td></tr>
 <tr><td><code>harness.py</code></td><td class="n">125</td><td>The four prompt files, edit surface, diffs</td><td>stdlib</td></tr>
 <tr><td><code>plugins.py</code> · <code>github.py</code> · <code>mcp.py</code></td><td class="n">945</td><td>GitHub-only plugin fetch, lock and pin; MCP stdio client with bounded queue</td><td>tools</td></tr>
@@ -357,7 +359,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 </table>
 </div>
 
-<footer>Cold Weld 0.21.4 · standard-library Python 3.11+ · 403 tests · generated with the release.</footer>
+<footer>Cold Weld 0.22.2 · standard-library Python 3.11+ · 434 tests · generated with the release.</footer>
 </main>
 </body>
 </html>

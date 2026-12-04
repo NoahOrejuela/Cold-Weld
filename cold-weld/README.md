@@ -83,8 +83,8 @@ Each file documents itself. The agent and the improver can write none of these.
 
 Shipped defaults; every cell is editable. A class a temperament does not allow is never shown to the model, and you,
 not the model, pick the temperament. For a human in the loop even at high, set `probe = "ask"`. Approval in a run
-needs a terminal; with none, an `ask` is a no. For unattended runs, define a temperament whose approvals are `auto`
-for exactly what you are willing to automate.
+needs a terminal; with none, an `ask` is a no. Unattended runs work differently: a routing rule's `auto` list decides
+what runs without a human, and everything else waits in the approval queue (see Unattended mode).
 
 ### Scope: held by code, by prompt, or both
 
@@ -191,8 +191,22 @@ fingerprints, the scores per task, and the reason.
 
 ## Runs, context and the audit log
 
-Every `run` writes `state/runs/<time>-<temperament>.md`, owner-only. If the model server fails partway, that record
-keeps what was gathered and the command exits 3.
+Every `run` writes `state/runs/<time>-<temperament>.md`, owner-only, and a `.json` twin of it for tools to read.
+If the model server fails partway, that record keeps what was gathered and the command exits 3.
+
+### Incident reports
+
+`cold-weld ir [RUN] [--out FILE]` turns a run (the latest, or one named by its stamp) into a compact incident report:
+a bottom line up front, a facts table, up to five pieces of key evidence, a timeline, the actions taken, queued
+(with the command that approves each) and recommended, the gaps, and the indicators. No model writes it. Cold Weld
+assembles it from what it recorded: the run, its alert and queued actions, the canary registry and hits, the Lebel
+telemetry for those canaries up to the run's time, and the run's `tempo` and `beacon_scan` results, so it cannot
+contain an indicator nobody saw.
+
+It also lists theorized actors: the kinds of actor the evidence is consistent with, scored from signals such as a
+human-to-agent handover, agent tells, a canary replayed, a scanner's user agent or your own signed beacon. The
+profiles and their weights are in `operator/actors.toml`, yours to edit. They name classes of actor, not groups: a
+theory to test, not attribution.
 
 Small local models have small contexts, so the conversation is kept inside `COLD_WELD_CONTEXT_CHARS`: the oldest
 observations are replaced by a one-line note, the two newest stay, and the model can call a tool again for anything it
@@ -209,8 +223,8 @@ the report names an acting tool that never ran or says something was blocked or 
 indicators no tool returned, or it lacks the playbook's required sections. A tool whose program is not installed is
 flagged when the tools load.
 
-`state/audit.jsonl` gets one line per tool call (tool, class, arguments, decision, whether a human approved it,
-plugin, temperament, reason), per beacon, per adoption and rollback, and per run (with SHA-256 fingerprints of your
+`state/audit.jsonl` gets one line per tool call (tool, class, arguments, decision, who approved it: `approved` for a
+person, `auto_rule` or `auto_expiry` when an unattended rule let it through; plugin, temperament, reason), per beacon, per adoption and rollback, and per run (with SHA-256 fingerprints of your
 config files). Tool output is not logged. Each line carries the hash of the one before it, so `cold-weld audit verify`
 detects an edited, removed or inserted line and prints the head hash. Without a secret, someone able to rewrite the
 whole file from the edit onward would go unnoticed, so record the head hash elsewhere or forward the file to your SIEM
@@ -273,9 +287,10 @@ loses one or handles it twice. Rules in `operator/unattended.toml` match alert f
 playbook, scope and case. Alert text is attacker-influenced, so it reaches the model as one-line values in the task
 and as quoted data below it, never as instructions.
 
-**Autonomy is granted per rule, tool by tool, and can be bounded by argument.** `auto` lists what may run without
-a human; everything else that needs approval is queued for `cold-weld queue approve`. In unattended runs this
-holds whatever the temperament's own approval setting says, so `high` grants no autonomy a rule did not:
+**Autonomy is granted per rule, tool by tool, and can be bounded by argument.** Read tools always run, so an
+unattended run can gather its own evidence. For changes and probes, `auto` lists what may run without a human;
+everything else is queued for `cold-weld queue approve`. In unattended runs this holds whatever the temperament's
+own approval setting says, so `high` grants no autonomy a rule did not:
 
 ```toml
 auto = [
@@ -439,8 +454,6 @@ Cold Weld will not supply its arguments or run it unattended, and that decision 
 - **Not yet run against a live GLM or DeepSeek server.** It has been run end to end against Qwen3-0.6B on llama.cpp
   (CPU). GLM's call markup, reasoning fields and request switches are tested against a mock server built from Z.ai's
   and vLLM's documentation. `cold-weld doctor` is the first thing to run against yours.
-- **No approval queue for unattended runs.** An `ask` approval needs a terminal. A queue would need runs that can pause
-  and resume; temperaments with `auto` approvals cover the unattended case for now.
 - The beacon was tested on loopback only, and the sensor filter was not run against real capture tooling. No Windows
   or IPv6.
 - The commit-history check was tested against a stand-in for GitHub's API (it rate-limited this project's sandbox).

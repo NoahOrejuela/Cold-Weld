@@ -85,6 +85,49 @@ class AutonomyTests(Base):
         result = json.loads((u.State(self.state).done / "a1.result.json").read_text())
         self.assertEqual((len(result["auto_actions"]), len(result["queued"]), result["verdict"]), (1, 1, "suspicious"))
 
+    def test_the_audit_log_tells_a_rule_approval_from_a_person_and_from_an_expiry(self):
+        self.config(self.RULE, top='[expire]\nmark = { undo = "unmark", after_hours = 0 }\n')
+        self.alert("a1", {"source": "test", "host": "web01"})
+        self.watch(call("mark", v="10.1.2.3"), call("mark", v="203.0.113.5"), DONE)
+        [q] = self.queue()
+        u.queue_decide(self.state, self.op, q["id"], True, who="ana")
+        self.watch()  # the expiry undoes the autonomous mark
+        rows = [json.loads(l) for l in (self.state / "audit.jsonl").read_text().splitlines()]
+        ran = [(r["tool"], r["args"], r["approval"]) for r in rows if r["event"] == "call" and r["decision"] == "ran"]
+        self.assertEqual(ran, [("mark", {"v": "10.1.2.3"}, "auto_rule"), ("mark", {"v": "203.0.113.5"}, "approved"),
+                               ("unmark", {}, "auto_expiry")])
+
+    def test_read_tools_run_on_their_own_and_only_changes_need_the_rule_or_a_human(self):
+        self.config(self.RULE.replace('auto = [ { tool = "mark", args = { v = ["10.0.0.0/8"] } } ]', "auto = []"))
+        self.alert("a1", {"source": "test", "host": "web01"})
+        model = Fake(call("read_log", file="auth.log", lines=5), call("mark", v="10.0.0.9"), DONE)
+        (self.op / "tools.toml").write_text(TOOLS + '''
+[[tool]]
+name = "read_log"
+risk = "read"
+command = ["tail", "-n", "{lines}", "sample_logs/{file}"]
+[tool.args]
+file = { type = "string", pattern = "[A-Za-z0-9_.]+" }
+lines = { type = "integer", default = 20 }
+''')
+        u.watch_once(self.state, self.op, self.h, model)
+        told = [m["content"] for m in model.seen[-1] if m["role"] == "tool"]
+        self.assertIn("sshd", told[0])  # the log was read: no human needed to look at evidence
+        self.assertIn("queued for operator approval", told[1])  # the change still waits
+        self.assertEqual(([q["tool"] for q in self.queue()], self.marks()), (["mark"], []))
+        record = next((self.state / "runs").glob("*.md")).read_text()
+        self.assertIn("tool errors: 0", record)  # waiting for a human is not an error...
+        self.assertIn("queued for approval: 1", record)
+        self.assertIn("[QUEUED] queued for operator approval", record)  # ...and the record says what it is
+
+    def test_a_repeat_of_a_queued_call_is_an_error_not_a_second_queued_action(self):
+        self.config(self.RULE.replace('auto = [ { tool = "mark", args = { v = ["10.0.0.0/8"] } } ]', "auto = []"))
+        self.alert("a1", {"source": "test", "host": "web01"})
+        self.watch(call("mark", v="10.0.0.9"), call("mark", v="10.0.0.9"), DONE)  # small models repeat themselves
+        record = next((self.state / "runs").glob("*.md")).read_text()
+        self.assertIn("tool errors: 1", record)
+        self.assertIn("queued for approval: 1", record)
+
     def test_budgets_and_the_kill_switch_hold_back_autonomy(self):
         self.config(self.RULE.replace('auto = [', 'max_auto_actions = 1\nauto = ['))
         self.alert("a1", {"source": "test", "host": "x"})

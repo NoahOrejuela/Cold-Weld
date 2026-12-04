@@ -166,7 +166,7 @@ def disposable(policy: Policy, operator: Path, state: Path, t: float | None = No
     """What may be deleted now (past its retention), oldest first."""
     t = time.time() if t is None else t
     out = []
-    for run in (Path(state) / "runs").glob("*.md"):
+    for run in [*(Path(state) / "runs").glob("*.md"), *(Path(state) / "runs").glob("*.json")]:  # record + its twin
         if (age := _age(run, t)) > policy.keep_runs_days:
             out.append(Item(run, _size(run), age, f"run record older than {policy.keep_runs_days:g} days"))
     for rnd in (Path(state) / "history").glob("[0-9]*"):

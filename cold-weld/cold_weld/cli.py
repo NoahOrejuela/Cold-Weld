@@ -15,7 +15,7 @@ from pathlib import Path
 
 import time
 
-from . import beacon, bench, canary, harness, improve, plugins, sensor, storage, unattended
+from . import beacon, bench, canary, harness, improve, ir, plugins, sensor, storage, unattended
 from .agent import checks, required_sections, run_task, save_run
 from .doctor import doctor
 from .mcp import McpTool
@@ -344,6 +344,14 @@ def _command(a) -> int:
         if not use.disposable:
             print("nothing is past its retention period")
         return 0
+    if a.cmd == "ir":
+        text = ir.generate(a.state, a.operator, a.run or "")
+        if a.out:
+            a.out.write_text(text, encoding="utf-8")
+            print(f"wrote {a.out}")
+        else:
+            print(safe(text), end="")
+        return 0
     if a.cmd in PRECHECK:
         _storage(a)
     if a.cmd in ("run", "improve"):
@@ -469,6 +477,9 @@ def parser() -> argparse.ArgumentParser:
     p = cs.add_parser("watch", help="scan the logs in operator/watch.toml for issued canary ids")
     p.add_argument("--once", action="store_true", help="scan once and exit (1 if anything was found), for cron")
     p.add_argument("--interval", type=float, default=30, help="seconds between scans (default 30)")
+    p = sub.add_parser("ir", help="a compact incident report from a run's evidence (no model involved)")
+    p.add_argument("run", nargs="?", help="a run's stamp (or its start) or record path; default: the latest run")
+    p.add_argument("--out", type=Path, help="write the report here instead of printing it")
     ps = sub.add_parser("plugin", help="add and review plugins from GitHub").add_subparsers(dest="plugin_cmd", required=True)
     for verb in ("add", "update"):
         p = ps.add_parser(verb, help="fetch a pinned GitHub commit; nothing runs" if verb == "add" else "move a plugin to another commit")
