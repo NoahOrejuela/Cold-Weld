@@ -168,11 +168,20 @@ class TempoTests(Tmp):
         code, out, err = run(tempo, SAMPLES / "app07_tempo.log", "--json", "--settings", self.cfg)
         s = {x["session"]: x for x in json.loads(out)["sessions"]}
         self.assertEqual((s["app07"]["pace"], s["backup01"]["pace"]), ("human, then agent", "script"))
-        switch = tempo._t(s["app07"]["switch"]["at"])
-        self.assertTrue("2026-11-28T02:13:30Z" <= switch <= "2026-11-28T02:13:45Z", switch)  # the agent's first command
+        agent_first = next(l for l in (SAMPLES / "app07_tempo.log").read_text().splitlines() if "===[ Phase 1" in l)
+        self.assertEqual(tempo._t(s["app07"]["switch"]["at"]), agent_first[:19] + "Z")  # exactly the agent's first command
         self.assertGreater(s["app07"]["switch"]["before"], 15)
         self.assertLess(s["app07"]["switch"]["after"], 2.5)
         self.assertEqual((s["app07"]["headers"], s["app07"]["reasoning"], s["app07"]["base64_unique"]), (4, 5, 6))
+
+    def test_the_switch_is_the_first_fast_command_even_after_a_long_pause(self):
+        human = [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275]
+        agent = [341.5 + i * 1.4 for i in range(20)]  # the agent starts after a pause, as a handover does
+        text = "".join(f"2026-11-28T02:{int(t) // 60:02d}:{int(t) % 60:02d}.{int(t % 1 * 1000):03d}Z h1 x argv=\"c{i}\"\n"
+                       for i, t in enumerate(human + agent))
+        s = self.report(text)["h1"]
+        self.assertEqual(s["switch"]["at"] - s["start"], 341.5)  # not the slow commands before it
+        self.assertEqual(s["switch"]["commands_after"], 20)
 
     def test_auditd_records_are_joined_into_sessions_and_hex_arguments_decoded(self):
         lines = []

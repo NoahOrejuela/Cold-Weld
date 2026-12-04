@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cold-weld"
-version = "0.21.4"
+version = "0.22.2"
 description = "A small, auditable agent harness for defensive security work on self-hosted models, with bounded self-improvement."
 readme = "README.md"
 requires-python = ">=3.11"

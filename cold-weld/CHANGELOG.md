@@ -1,5 +1,89 @@
 # Changelog
 
+## 0.22.2
+
+Fixed
+- The verdict reader could return the wrong verdict. It read the words after the first "verdict" anywhere in the
+  report, so "Summary: this verdict is not malicious ... Verdict: benign" was read as malicious, and "before reaching
+  a verdict I read the log ... Verdict: malicious" as no verdict. It now reads the labelled Verdict line or heading
+  first. This verdict is what `bench` grades, what an unattended run records for its alert, and what `cold-weld ir`
+  puts in its title and bottom line.
+- The audit log called autonomous actions human approvals. A call an unattended rule let through, or the undo of one
+  that expired, was logged with `approval: approved`, which the README defines as a person saying yes. They are now
+  `auto_rule` and `auto_expiry`; a person's approval from the queue stays `approved`.
+- `improve --auto-adopt` changed the harness without an audit line or a record of who adopted it. It now leaves the
+  same `harness_adopted` line and `adopted_by` as `cold-weld adopt`.
+- Harness notes to the model could make two user turns in a row: the nudge after an empty reply, and the "limit
+  reached, write your report" turn in text-tool mode. Chat templates that require alternating roles (Gemma's) make
+  the server refuse that, which ended the run without a report exactly when one was asked for. Notes now join the
+  previous user turn, as the stall fallback already did.
+- Under pytest (not unittest, which CI uses), test_core's fake ping leaked into later test modules and made the
+  real-ICMP tests fail; its module cleanup now runs under both.
+- README: removed "no approval queue for unattended runs" from Not done yet (the queue exists), and corrected advice
+  that a temperament's `auto` approvals grant unattended autonomy (a rule's `auto` list does).
+
+## 0.22.1
+
+Fixed, all in `cold-weld ir`:
+- A queued action that had since been approved, denied, refused or expired was still listed as "Awaiting approval",
+  with an approve command, and counted in the bottom line. Each action now shows its state; a pending action past
+  its expiry shows as expired.
+- Log text could add Markdown to the report. A command, request path or user agent from the intruder went in as
+  written, so a backtick closed the code span early and `![x](http://...)` became an image that would load when the
+  report was viewed. Log values now go in as code spans they cannot close, or as escaped text; the run's own words
+  lose only links, images, HTML and table pipes. Control characters are escaped in the written file too, as they
+  already were when printed.
+- In an auditd log, tempo names sessions `ses N`, not by host, so the filter meant to drop unrelated sessions (a
+  backup job in the same log) dropped every session: the report lost the human-to-agent handover and said there was
+  no timing at all. Sessions are now filtered only when some are named by the host that used the canary.
+- A signed beacon from anywhere on the network counted as evidence for your own tester and against every intruder
+  profile. It now counts only from a source that touched the decoys or a host that used the canary. The report also
+  read only the capture's total line; it now reads `beacon_scan`'s per-source lines.
+- Timestamps with a UTC offset (`+01:00`) were compared and shown as if they were UTC.
+- A log line carrying a canary without an ISO timestamp (syslog) added a host named `?`, or the day of the month.
+- The fallback evidence, for runs without a canary, ran on into the Next steps bullets, and missed a one-line
+  `Evidence: ...` written inline.
+- A planted key used twice was listed twice under Indicators.
+- 127.0.0.0/8 and 169.254.0.0/16 sources counted as outside your address space.
+- A broken audit chain was left out silently; it is now a gap.
+- An `actors.toml` weight of 0 crashed the report (division by zero) and a negative one inverted its meaning; both
+  are refused. A run record named by path without its `.json` copy failed with a bare file error.
+
+## 0.22.0
+
+Added
+- `cold-weld ir [RUN] [--out FILE]`: a compact incident report built from a run's evidence, with no model involved.
+  It opens with a one-paragraph bottom line (verdict, host, what happened and when, the theorized actor, what awaits
+  approval), then key evidence, a timeline, theorized actors, actions, gaps and indicators. It reads what Cold Weld
+  recorded around the run: the unattended result and queued actions, the canary registry and hits, Lebel telemetry
+  for those canaries (up to the run's time; decoy lifecycle lines are not counted as touches), and the run's `tempo`
+  and `beacon_scan` results. Every address and credential in it is one of those values. When a run involves no
+  canary, the report quotes the run's own evidence and does not characterise an actor.
+- `operator/actors.toml`: five editable actor profiles scored on 14 signals, with weights for and against. A signed
+  beacon in a capture weighs against every intruder profile. An `actors.toml` naming an unknown signal is refused
+  with the list of known ones. Operator folders from before 0.22 use the shipped profiles.
+- Each run record now has a `.json` twin (`state/runs/<stamp>-<temperament>.json`) with the task, report, findings
+  and events, each tool result cut at 20,000 characters. Storage retention treats it like the record.
+
+## 0.21.5
+
+Three bugs found by running a full lab intrusion through unattended mode: Lebel decoys, an intruder that takes and
+replays their canary credentials, the canary watcher, and the canary-hit rule. Unattended tests had never had the
+model call a read tool.
+
+Fixed
+- Unattended mode queued read-only tools for human approval. `force_ask` was meant to make every change or probe go
+  through the rule's auto list, but it applied to reads too, so `read_log`, `search_logs`, `tempo`, `lebel_report`
+  and the rest waited for a human: an unattended run could not read any evidence on its own, and a read-only rule
+  (the shipped `wazuh-high`) could do nothing. Reads now run; changes and probes still need the rule or a human.
+- `tempo` could put the human-to-agent switch on the human's last slow commands. It took the first point where the
+  next five gaps had an agent-paced median, and a window of 18 s, 49 s, 1.3 s, 1.7 s and 1.1 s qualifies. It now
+  steps forward to the first command followed at an agent's pace. The sample-log test had accepted any time in a
+  15-second window, which is why it passed; it now checks the exact command.
+- A queued action was counted as a tool error, labelled `[ERROR]` in the run record and counted toward the
+  decision-flow stall interrupt. It is now `[QUEUED]`, counted separately ("queued for approval: N" in the record's
+  header), and is not a stall: waiting for a human is not the model going round in circles.
+
 ## 0.21.4
 
 Fixed

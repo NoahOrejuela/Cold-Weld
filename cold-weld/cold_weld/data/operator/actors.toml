@@ -1,0 +1,53 @@
+# THEORIZED ACTORS for `cold-weld ir`: which kinds of actor the evidence is consistent with. Yours to edit.
+#
+# This is a theory, not attribution. Naming a specific framework or group needs artifacts this file cannot see
+# (a tool's banner, a path, infrastructure), so the shipped profiles name classes of actor.
+#
+# Each profile scores the signals `cold-weld ir` computes from a run's evidence:
+#   pace_agent        a command log timed at an agent's pace (tempo: "agent" or "human, then agent")
+#   handover          tempo: "human, then agent" (someone handed the session to automation)
+#   pace_human        tempo: a human's pace throughout
+#   pace_script       tempo: machine speed (a script or loop, not an agent reasoning between steps)
+#   agent_tells       2+ agent tells in the commands ('===' section headers, step-by-step reasoning comments)
+#   encoded_payloads  3+ distinct Base64 payloads in one session
+#   canary_replayed   a planted canary came back: sent to a decoy, or typed in a command
+#   cloud_key_use     a planted cloud access key (AKIA...) used in a command
+#   decoy_touched     a Lebel decoy was touched at all
+#   scanner           a scanner's user agent, or a decoy autoscuttled on a scanner signature
+#   internal_source   the source is inside your address space (an already-compromised host)
+#   external_source   the source is outside it
+#   many_sources      3 or more sources touched the decoys
+#   beacon_signed     a capture held this tool's signed beacon (your own sanctioned testing)
+#
+# score = (weights of the `signals` present - weights of the `against` present) / all `signals` weights.
+# Profiles scoring above zero are listed, best first: high >= 0.6, medium >= 0.35, else low.
+
+[[actor]]
+name = "Human operator handing a foothold to an AI agent"
+about = "A person got in and did slow first-look recon, then automation took over the session."
+signals = { handover = 3, agent_tells = 2, canary_replayed = 2, internal_source = 1 }
+against = { pace_script = 3, beacon_signed = 4 }
+
+[[actor]]
+name = "Autonomous AI agent framework (CyberStrikeAI, HexStrike, PentAGI class)"
+about = "An agentic attack framework driving the whole intrusion; the class Unit 42 and GTIG reported in 2026."
+signals = { pace_agent = 3, agent_tells = 2, encoded_payloads = 1, scanner = 1, canary_replayed = 1 }
+against = { pace_human = 2, handover = 1, beacon_signed = 4 }
+
+[[actor]]
+name = "Hands-on-keyboard human intruder"
+about = "A person typing throughout, with no automation in the timing."
+signals = { pace_human = 3, canary_replayed = 1, decoy_touched = 1 }
+against = { pace_agent = 3, agent_tells = 2 }
+
+[[actor]]
+name = "Opportunistic scanner or commodity automation"
+about = "Internet-wide or worm-like scanning that touched a decoy without using what it found."
+signals = { scanner = 2, pace_script = 2, external_source = 1, decoy_touched = 1, many_sources = 1 }
+against = { canary_replayed = 3, handover = 2, agent_tells = 1 }
+
+[[actor]]
+name = "Authorised tester (red team, penetration test)"
+about = "Your own sanctioned testing: its probes carry the engagement's signed beacon."
+signals = { beacon_signed = 4, internal_source = 1 }
+against = {}

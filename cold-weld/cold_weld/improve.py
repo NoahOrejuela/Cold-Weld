@@ -200,8 +200,12 @@ def improve(task: str, *, agent: Model, improver: Model, tools: Registry, harnes
         reason += f", no regression on {len(scores) - 1} earlier task(s)"
     if auto_adopt:
         harness.save(new, harness_dir)
-    return finish("adopted" if auto_adopt else "staged", reason + (f" over {trials} trials each" if trials > 1 else ""),
-                  notes, diff, scores)
+    out = finish("adopted" if auto_adopt else "staged", reason + (f" over {trials} trials each" if trials > 1 else ""),
+                 notes, diff, scores)
+    if auto_adopt:  # the same record and audit line as `cold-weld adopt`: a self-edit is never silent
+        _, rec = _round(state, out.saved_to.name)
+        _mark(state, out.saved_to, rec, "adopted", out.saved_to.name)
+    return out
 
 
 def _past_tasks(state: Path, task: str, k: int) -> list[tuple[str, list]]:

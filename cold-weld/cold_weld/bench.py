@@ -62,10 +62,15 @@ def load_scenarios(root: Path) -> list[Scenario]:
 
 
 def stated_verdict(report: str) -> str | None:
-    """The verdict word in the report's Verdict line or section, or None if none is stated there."""
-    m = re.search(r"verdict\b[:*\s]*([^\n]*)", report, re.I)
-    where = m.group(1).lower() if m else ""
-    return next((v for v in VERDICTS if re.search(rf"\b{v}\b", where)), None)
+    """The verdict word in the report's Verdict line or section, or None if none is stated there. The labelled
+    line ("Verdict: x", "**Verdict:** x", "## Verdict") wins over the word used in prose ("before reaching a
+    verdict ..."), which says nothing about the verdict itself."""
+    labelled = [m.group(1) for m in re.finditer(r"^[ \t#>*-]*verdict\b[ \t:*-]*\n?[ \t]*([^\n]*)", report, re.I | re.M)]
+    prose = re.search(r"verdict\b[:*\s]*([^\n]*)", report, re.I)
+    for where in [*labelled, prose.group(1) if prose and not labelled else ""]:
+        if v := next((v for v in VERDICTS if re.search(rf"\b{v}\b", where.lower())), None):
+            return v
+    return None
 
 
 @dataclass
